@@ -23,6 +23,9 @@ import {
   toNationalNumber,
 } from '../src/utils/phone';
 import { countries, DEFAULT_COUNTRY_CODE } from '../src/data/countries';
+import { selectChatRow, selectContactSections, selectLastMessage as lastOf, selectPrivateChatId, selectUnreadTotal } from '../src/store/selectors';
+import { makeSnippet } from '../src/utils/search';
+import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
 function check(condition: boolean, label: string): void {
@@ -197,6 +200,73 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   check(!s.auth.isSignedIn, 'app starts signed out (auth screens first)');
   const signed = appReducer(s, { type: 'SIGN_IN', phoneNumber: formatPhoneNumber('+970', '0599123456') });
   check(signed.auth.isSignedIn && signed.users[s.currentUserId].phone === '+970 599 123 456', 'SIGN_IN stores the formatted number');
+}
+
+// ---------- Phase 3: chat list, search, contacts, private chats ----------
+{
+  const s = fresh();
+  const list = selectChatList(s);
+  const firstUnpinned = list.findIndex(c => !c.pinned);
+  check(firstUnpinned > 0 && list.slice(0, firstUnpinned).every(c => c.pinned) && list.slice(firstUnpinned).every(c => !c.pinned),
+    'chat list: every pinned chat comes before every unpinned chat');
+  const times = list.slice(firstUnpinned).map(c => lastOf(s, c.id)?.createdAt ?? 0);
+  check(times.every((t, i) => i === 0 || times[i - 1] >= t), 'chat list: unpinned chats are newest first');
+
+  // A new message moves a chat up among the unpinned chats.
+  const oldest = list[list.length - 1];
+  const bumped = appReducer(s, { type: 'SEND_MESSAGE', chatId: oldest.id, messageId: 'm_test_bump', text: 'hi', createdAt: Date.now() + 1000 });
+  check(selectChatList(bumped)[firstUnpinned].id === oldest.id, 'chat list: latest activity moves a chat to the top of the unpinned chats');
+
+  const row = selectChatRow(s, s.chats['c_team']);
+  check(row.title === 'Mobile Dev Team' && row.unreadCount === 3 && row.pinned && row.chatType === 'group', 'chat row: title, unread count and pinned flag');
+  check(row.senderPrefix !== undefined, 'chat row: group previews show the sender');
+  check(selectChatRow(s, s.chats['c_lina']).muted, 'chat row: muted flag');
+  check(selectChatRow(s, s.chats['c_news']).senderPrefix === undefined, 'chat row: channel previews have no sender');
+
+  check(searchAll(s, 'mobile dev').chats.some(c => c.id === 'c_team'), 'search: chat name');
+  check(searchAll(s, 'MoBiLe DEV').chats.some(c => c.id === 'c_team'), 'search: chat name ignores case');
+  const someText = (s.messages['c_maya'].find(m => m.kind === 'text')?.text ?? '').split(' ').slice(0, 2).join(' ');
+  check(someText.length > 0 && searchAll(s, someText.toUpperCase()).messages.some(m => m.chatId === 'c_maya'), 'search: message content, case-insensitive');
+  const none = searchAll(s, 'zzqqxx-no-such-text');
+  check(none.chats.length === 0 && none.messages.length === 0, 'search: no results');
+  check(makeSnippet('one two three four five six seven eight nine ten eleven twelve', 'twelve', 10).startsWith('…') &&
+    makeSnippet('one two three four five six seven eight nine ten eleven twelve', 'twelve', 10).includes('twelve'), 'search: snippet keeps the match visible');
+  check(makeSnippet('Short text', 'text') === 'Short text', 'search: short text is not cut');
+
+  const sections = selectContactSections(s);
+  const names = sections.flatMap(sec => sec.data.map(u => `${u.firstName} ${u.lastName ?? ''}`.trim()));
+  check(names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) <= 0), 'contacts: sorted A–Z');
+  check(sections.every(sec => sec.data.every(u => u.firstName.charAt(0).toUpperCase() === sec.title)), 'contacts: each letter section holds matching names');
+  check(new Set(sections.map(sec => sec.title)).size === sections.length, 'contacts: one section per letter');
+  check(selectContactSections(s, 'MAYA').flatMap(x => x.data).map(u => u.id).join() === 'u_maya', 'contacts: search ignores case');
+  check(selectContactSections(s, 'nobody-here').length === 0, 'contacts: empty search result');
+
+  // Private chats: reuse the existing one, create exactly one otherwise.
+  const existing = resolvePrivateChat(s, 'u_maya');
+  check(existing.chatId === 'c_maya' && existing.action === undefined, 'private chat: existing conversation is reused');
+  const withoutChat = selectContactSections(s).flatMap(x => x.data).find(u => selectPrivateChatId(s, u.id) === undefined);
+  check(withoutChat !== undefined, 'test data has a contact without a chat');
+  if (withoutChat) {
+    const first = resolvePrivateChat(s, withoutChat.id, userId => ({ type: 'START_PRIVATE_CHAT', userId, chatId: 'c_new_1' }));
+    check(first.chatId === 'c_new_1' && first.action !== undefined, 'private chat: a new conversation is created when none exists');
+    const after = appReducer(s, first.action!);
+    check(after.chats['c_new_1']?.type === 'private' && selectPrivateChatId(after, withoutChat.id) === 'c_new_1', 'private chat: START_PRIVATE_CHAT adds the chat');
+    const again = resolvePrivateChat(after, withoutChat.id, userId => ({ type: 'START_PRIVATE_CHAT', userId, chatId: 'c_new_2' }));
+    check(again.chatId === 'c_new_1' && again.action === undefined, 'private chat: opening the contact again reuses it');
+    const forced = appReducer(after, { type: 'START_PRIVATE_CHAT', userId: withoutChat.id, chatId: 'c_new_3' });
+    const count = Object.values(forced.chats).filter(c => c.type === 'private' && c.userId === withoutChat.id).length;
+    check(forced === after && count === 1, 'private chat: the reducer refuses a duplicate');
+    check(selectChatRow(after, after.chats['c_new_1']).preview === 'No messages yet', 'private chat: new chat shows "No messages yet"');
+  }
+
+  // Unread state: cleared only by MARK_READ (dispatched when a chat is opened), not by other actions.
+  check(s.chats['c_yousef'].unreadCount === 2, 'unread: sample chat starts unread');
+  const muted = appReducer(s, { type: 'TOGGLE_MUTE', chatId: 'c_yousef' });
+  check(muted.chats['c_yousef'].unreadCount === 2, 'unread: muting keeps the unread count');
+  const read = appReducer(s, { type: 'MARK_READ', chatId: 'c_yousef' });
+  check(read.chats['c_yousef'].unreadCount === 0 && read.chats['c_team'].unreadCount === 3, 'unread: opening one chat clears only that chat');
+  check(appReducer(read, { type: 'MARK_READ', chatId: 'c_yousef' }) === read, 'unread: marking a read chat again changes nothing');
+  check(selectUnreadTotal(read) === selectUnreadTotal(s) - 2, 'unread: total goes down by the cleared count');
 }
 
 console.log(`\n${passed} checks passed`);

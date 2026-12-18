@@ -6,7 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import type { RootStackParamList } from './src/navigation/types';
 import { AppProvider, useAppState } from './src/store/AppStore';
 import { ThemeProvider, toNavigationTheme, useAppTheme } from './src/theme/ThemeContext';
-import ComponentGalleryScreen from './src/screens/dev/ComponentGalleryScreen';
+import TemporaryRouteScreen from './src/screens/dev/TemporaryRouteScreen';
+import ChatListScreen from './src/screens/main/ChatListScreen';
+import GlobalSearchScreen from './src/screens/main/GlobalSearchScreen';
+import ContactsScreen from './src/screens/main/ContactsScreen';
+import NewMessageScreen from './src/screens/main/NewMessageScreen';
 import WelcomeScreen from './src/screens/auth/WelcomeScreen';
 import PhoneNumberScreen from './src/screens/auth/PhoneNumberScreen';
 import VerificationCodeScreen from './src/screens/auth/VerificationCodeScreen';
@@ -23,8 +27,22 @@ function RootNavigator() {
     <NavigationContainer theme={toNavigationTheme(theme)}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isSignedIn ? (
-          // TEMPORARY destination until the Chat List (Phase 3); not an assignment screen.
-          <Stack.Screen name="ComponentGallery" component={ComponentGalleryScreen} />
+          <Stack.Group>
+            {/* Screens 4–7 (Phase 3). The Chat List is the first screen after sign-in. */}
+            <Stack.Screen name="ChatList" component={ChatListScreen} />
+            <Stack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
+            <Stack.Screen name="Contacts" component={ContactsScreen} />
+            <Stack.Screen name="NewMessage" component={NewMessageScreen} />
+
+            {/* TEMPORARY development routes, replaced by the real screens in Phases 4–7.
+                Not counted as assignment screens. */}
+            <Stack.Screen name="PrivateChat" component={TemporaryRouteScreen} />
+            <Stack.Screen name="GroupChat" component={TemporaryRouteScreen} />
+            <Stack.Screen name="ChannelFeed" component={TemporaryRouteScreen} />
+            <Stack.Screen name="NewGroupMembers" component={TemporaryRouteScreen} />
+            <Stack.Screen name="NewChannel" component={TemporaryRouteScreen} />
+            <Stack.Screen name="Settings" component={TemporaryRouteScreen} />
+          </Stack.Group>
         ) : (
           <Stack.Group>
             <Stack.Screen name="Welcome" component={WelcomeScreen} />

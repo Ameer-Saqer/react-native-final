@@ -1,5 +1,5 @@
-import type { AppState, Chat, ChannelChat, GroupChat, ID, Message, SharedFile, SharedLink, User } from '../types/models';
-import { formatLastSeen } from '../utils/formatTime';
+import type { AppState, Chat, ChannelChat, GroupChat, ID, ImageKey, Message, MessageStatus, SharedFile, SharedLink, User } from '../types/models';
+import { formatChatListTime, formatLastSeen } from '../utils/formatTime';
 import { fullName } from '../utils/names';
 
 // Selectors read and derive values from the state. They never change it.
@@ -132,4 +132,75 @@ export function searchAll(state: AppState, query: string): SearchResults {
     .sort((a, b) => b.createdAt - a.createdAt);
 
   return { chats, messages };
+}
+
+// ---------- Phase 3: chat list rows, contacts, private chats ----------
+
+/** Everything one Chat List row shows, derived from the store (nothing is stored twice). */
+export interface ChatRowData {
+  chatId: ID;
+  title: string;
+  avatarSeed: string;
+  avatarImageKey?: ImageKey;
+  online: boolean;
+  chatType: Chat['type'];
+  preview: string;
+  senderPrefix?: string;
+  time: string;
+  unreadCount: number;
+  pinned: boolean;
+  muted: boolean;
+  outgoingStatus?: MessageStatus;
+}
+
+/** Text shown for a message in previews: its text, or "Photo" for an image without a caption. */
+export function messagePreviewText(message: Message | undefined): string {
+  if (!message) return '';
+  if (message.text && message.text.trim() !== '') return message.text;
+  return message.kind === 'image' ? 'Photo' : '';
+}
+
+export function selectChatRow(state: AppState, chat: Chat, now: number = Date.now()): ChatRowData {
+  const last = selectLastMessage(state, chat.id);
+  const mine = last !== undefined && last.senderId === state.currentUserId;
+  const otherUser = chat.type === 'private' ? state.users[chat.userId] : undefined;
+  // Telegram shows the sender's name only in groups; channels post as the channel itself.
+  const senderPrefix =
+    last && chat.type === 'group' && last.kind !== 'service' ? (mine ? 'You' : state.users[last.senderId]?.firstName) : undefined;
+  return {
+    chatId: chat.id,
+    title: selectChatTitle(state, chat),
+    avatarSeed: chat.id,
+    avatarImageKey: otherUser?.photoKey ?? chat.photoKey,
+    online: otherUser?.status === 'online',
+    chatType: chat.type,
+    preview: last ? messagePreviewText(last) : 'No messages yet',
+    senderPrefix,
+    time: last ? formatChatListTime(last.createdAt, now) : '',
+    unreadCount: chat.unreadCount,
+    pinned: chat.pinned,
+    muted: chat.muted,
+    outgoingStatus: mine && chat.type !== 'channel' ? last?.status : undefined,
+  };
+}
+
+export interface ContactSection {
+  title: string; // "A", "B", …
+  data: User[];
+}
+
+/** Contacts filtered by name or @username (case-insensitive), sorted A–Z, grouped by first letter. */
+export function selectContactSections(state: AppState, query: string = ''): ContactSection[] {
+  const q = query.trim().toLowerCase();
+  const contacts = selectContacts(state).filter(
+    user => q === '' || fullName(user).toLowerCase().includes(q) || user.username.toLowerCase().includes(q),
+  );
+  const sections: ContactSection[] = [];
+  for (const user of contacts) {
+    const letter = (fullName(user).charAt(0) || '#').toUpperCase();
+    const current = sections[sections.length - 1];
+    if (current && current.title === letter) current.data.push(user);
+    else sections.push({ title: letter, data: [user] });
+  }
+  return sections;
 }

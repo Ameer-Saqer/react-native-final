@@ -10,6 +10,8 @@ interface ChatHeaderProps {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  /** Icon of the left button: the back arrow (default) or ☰, which opens the drawer on the Chat List. */
+  backIcon?: 'arrow-left' | 'menu';
   /** Tapping the title area (opens profile / group info / channel info). */
   onPressTitle?: () => void;
   avatar?: { seed: string; imageKey?: ImageKey; name?: string };
@@ -21,7 +23,7 @@ interface ChatHeaderProps {
  * Telegram-style top bar used by every screen: back arrow, optional avatar, title and subtitle.
  * It draws behind the status bar using the safe-area inset.
  */
-export default function ChatHeader({ title, subtitle, onBack, onPressTitle, avatar, right }: ChatHeaderProps) {
+export default function ChatHeader({ title, subtitle, onBack, backIcon = 'arrow-left', onPressTitle, avatar, right }: ChatHeaderProps) {
   const theme = useAppTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
@@ -31,8 +33,8 @@ export default function ChatHeader({ title, subtitle, onBack, onPressTitle, avat
     <View style={[s.header, { paddingTop: insets.top }]}>
       <View style={s.bar}>
         {onBack && (
-          <Pressable onPress={onBack} hitSlop={10} style={s.iconButton} accessibilityRole="button" accessibilityLabel="Back">
-            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.headerText} />
+          <Pressable onPress={onBack} hitSlop={10} style={s.iconButton} accessibilityRole="button" accessibilityLabel={backIcon === 'menu' ? 'Open menu' : 'Back'}>
+            <MaterialCommunityIcons name={backIcon} size={24} color={colors.headerText} />
           </Pressable>
         )}
 

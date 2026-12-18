@@ -1,13 +1,28 @@
 // Typed route list for the whole app. Params carry IDs and plain values only, never whole objects.
+
+/** Opening a chat; messageId is set when it was opened from a message search result. */
+export type ChatRouteParams = { chatId: string; messageId?: string };
+
 export type RootStackParamList = {
   // Signed out (Phase 2): screens 1–3
   Welcome: undefined;
   PhoneNumber: undefined;
   VerificationCode: { countryCode: string; number: string };
 
-  // Signed in. TEMPORARY development destination until the Chat List arrives in Phase 3.
-  // Not one of the 20 required screens.
-  ComponentGallery: undefined;
+  // Signed in (Phase 3): screens 4–7
+  ChatList: undefined;
+  GlobalSearch: undefined;
+  Contacts: undefined;
+  NewMessage: undefined;
+
+  // Built in later phases. Until then they open TemporaryRouteScreen, which is clearly labelled
+  // and NOT counted as an assignment screen. The params are already the final ones.
+  PrivateChat: ChatRouteParams; // screen 8, Phase 4
+  GroupChat: ChatRouteParams; // screen 12, Phase 5
+  ChannelFeed: ChatRouteParams; // screen 16, Phase 6
+  NewGroupMembers: undefined; // screen 14, Phase 5
+  NewChannel: undefined; // screen 18, Phase 6
+  Settings: undefined; // screen 19, Phase 7
 };
 
 declare global {

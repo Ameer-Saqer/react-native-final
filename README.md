@@ -4,7 +4,7 @@ A university course project that recreates **20 Telegram for Android screens** w
 React Native, using fictional users, local sample data and simulated sign-in.
 There is no backend and no connection to Telegram servers.
 
-> **Status:** Phase 2 (authentication). Screens 1–3 are built. After sign-in the app opens a **temporary** component gallery until the Chat List is built in Phase 3; that gallery is not one of the 20 screens.
+> **Status:** Phase 3 (Chat List & Discovery). Screens 1–7 are built. Chats, New Group, New Channel and Settings open clearly labelled **temporary development routes** until their phases; those routes are not assignment screens.
 > Running the app currently opens a temporary **component gallery** screen.
 
 ## Demo sign-in
@@ -17,7 +17,7 @@ Sign-in is simulated on the device: no SMS is sent and there is no server.
 | 2. Phone Number | Country defaults to **Palestine (+970)**; tap the country to change it (Palestine is also listed with **+972**). Enter 7–12 digits, e.g. `599 123 456` (a leading `0` is allowed and dropped). **Continue** is disabled until the number is valid. |
 | 3. Verification Code | Enter **`12345`**. Any other code shows an error and clears the boxes. **Wrong number? Edit it** (or back) returns to the Phone Number screen with the country and number kept. |
 
-After the correct code the auth screens are removed from the navigation stack, so the Android back button cannot return to them. The sign-in is kept in memory only: reloading the app (`r` in the Expo terminal) starts again at Welcome.
+After the correct code the app opens the **Chat List** and the auth screens are removed from the navigation stack, so the Android back button cannot return to them. The sign-in is kept in memory only: reloading the app (`r` in the Expo terminal) starts again at Welcome.
 
 ## Tech stack
 
@@ -63,7 +63,7 @@ npx expo start --tunnel
 | `npx expo start` | Start Metro and show the QR code |
 | `r` (in the Expo terminal) | Reload the app |
 | `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
-| `npm test` | Run the reducer, selector and phone/code tests |
+| `npm test` | Run all unit tests (88 checks) |
 | `npx expo install <pkg>` | Add a package with the version that matches SDK 58 |
 
 ## Project structure
@@ -85,13 +85,15 @@ src/
     palettes.ts              Light/dark colours and 5 accent colours
     typography.ts            Font sizes and text-scale limits
     ThemeContext.tsx         ThemeProvider and useAppTheme()
-  components/                15 reusable, theme-aware components (incl. PrimaryButton)
+  components/                18 reusable, theme-aware components (incl. ContactList, HeaderIconButton)
   utils/                     Time formatting, names/initials, IDs, member selection
   utils/phone.ts             Phone-number validation/formatting and the demo code check
   navigation/types.ts        Typed route list (RootStackParamList)
   screens/auth/              Screens 1–3: Welcome, Phone Number, Verification Code (+ shared AuthLayout)
-  screens/dev/               Temporary component gallery, shown after sign-in until Phase 3
-tests/store.test.ts          Reducer, selector and phone/code tests (npm test)
+  navigation/chatRoutes.ts   Opening chats by type; resolving or creating a private chat (no duplicates)
+  screens/main/              Screens 4–7: Chat List, Global Search, Contacts, New Message
+  screens/dev/               TemporaryRouteScreen (later-phase routes) and the old component gallery (not reachable)
+tests/store.test.ts          Reducer, selector, phone/code, chat list, search and contacts tests (npm test)
 docs/ai-usage/               AI prompt, original output and student changes
 assets/media/                Original sample photos (drawn for this project)
 ```
@@ -103,10 +105,10 @@ assets/media/                Original sample photos (drawn for this project)
 | 1 | Welcome | Built (Phase 2) |
 | 2 | Phone Number | Built (Phase 2) |
 | 3 | Verification Code | Built (Phase 2) |
-| 4 | Chat List | Planned |
-| 5 | Global Search | Planned |
-| 6 | Contacts | Planned |
-| 7 | New Message | Planned |
+| 4 | Chat List | Built (Phase 3) |
+| 5 | Global Search | Built (Phase 3) |
+| 6 | Contacts | Built (Phase 3) |
+| 7 | New Message | Built (Phase 3) |
 | 8 | Private Chat | Planned |
 | 9 | Contact Profile | Planned |
 | 10 | Shared Media | Planned |
@@ -120,6 +122,23 @@ assets/media/                Original sample photos (drawn for this project)
 | 18 | New Channel | Planned |
 | 19 | Settings | Planned |
 | 20 | Chat Appearance | Planned |
+
+## Temporary development routes
+
+These routes already have their final names and parameters, but open `TemporaryRouteScreen`
+(red dashed "TEMPORARY DEVELOPMENT ROUTE" card showing the route and its IDs) until they are built.
+They are **not** completed assignment screens.
+
+| Route | Params | Real screen | Phase |
+|---|---|---|---|
+| `PrivateChat` | `{ chatId, messageId? }` | 8 Private Chat | 4 |
+| `GroupChat` | `{ chatId, messageId? }` | 12 Group Chat | 5 |
+| `ChannelFeed` | `{ chatId, messageId? }` | 16 Channel Feed | 6 |
+| `NewGroupMembers` | none | 14 New Group: Select Members | 5 |
+| `NewChannel` | none | 18 New Channel | 6 |
+| `Settings` | none | 19 Settings | 7 |
+
+Opening a chat route clears that chat's unread count (MARK_READ is dispatched by the opened screen).
 
 ## Notes
 

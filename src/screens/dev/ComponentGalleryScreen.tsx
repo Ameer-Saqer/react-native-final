@@ -1,7 +1,7 @@
 // TEMPORARY Phase 1 screen (not one of the 20 required screens).
 // Shows every reusable component with real sample data, and lets you switch
 // theme / accent / text size to check that everything follows the theme.
-// After sign-in it is the TEMPORARY destination until the Chat List replaces it in Phase 3.
+// No longer reachable in the app (the Chat List replaced it in Phase 3). Kept only as a development reference.
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

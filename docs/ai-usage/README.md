@@ -13,6 +13,10 @@ Rules for this folder:
 |---|---|---|---|---|---|
 | 01 | MessageBubble | [prompt.md](01-message-bubble/prompt.md) | [output-MessageBubble.tsx](01-message-bubble/output-MessageBubble.tsx) · [notes](01-message-bubble/output-notes.md) | [revision 1: timestamp overlap](01-message-bubble/revision-1-timestamp-overlap.md) | [changes.md](01-message-bubble/changes.md) (to complete) |
 
+## Phase-by-phase record
+
+See [ai-generated-changes.md](ai-generated-changes.md) for which files the AI generated in each phase and how they were checked.
+
 ## For the video ("Code and AI" part)
 
 1. Open `prompt.md` and read the MessageBubble part of the request.
