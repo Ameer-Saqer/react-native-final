@@ -1,0 +1,16 @@
+{
+  // Compiles the store tests (and the plain-TypeScript files they import) to .test-build/
+  // so Node can run them. Used by `npm test`; the app itself uses tsconfig.json.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": ".test-build",
+    "rootDir": "."
+  },
+  "include": ["tests/**/*.ts"]
+}
