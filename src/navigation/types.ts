@@ -15,9 +15,14 @@ export type RootStackParamList = {
   Contacts: undefined;
   NewMessage: undefined;
 
+  // Phase 4: screens 8–11
+  PrivateChat: ChatRouteParams;
+  ContactProfile: { chatId: string };
+  SharedMedia: { chatId: string }; // any chat type, reused by groups and channels later
+  MediaViewer: { chatId: string; messageId: string }; // messageId = the photo message that was tapped
+
   // Built in later phases. Until then they open TemporaryRouteScreen, which is clearly labelled
   // and NOT counted as an assignment screen. The params are already the final ones.
-  PrivateChat: ChatRouteParams; // screen 8, Phase 4
   GroupChat: ChatRouteParams; // screen 12, Phase 5
   ChannelFeed: ChatRouteParams; // screen 16, Phase 6
   NewGroupMembers: undefined; // screen 14, Phase 5

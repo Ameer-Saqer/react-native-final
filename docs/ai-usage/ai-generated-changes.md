@@ -8,7 +8,17 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 0 | Expo project setup, README | Student ran it on a Samsung phone (Expo Go) | None recorded |
 | 1 | Models, sample data, store, theme, 14 components, tests, component gallery; later fixes for drawer taps, FAB shape, safe areas and the timestamp overlap ([revision 1](01-message-bubble/revision-1-timestamp-overlap.md)) | Unit tests, type-check, Android export; student tested on the phone | None recorded |
 | 2 | Welcome, Phone Number, Verification Code, AuthLayout, PrimaryButton, phone helpers and tests; Palestine +972 added on request | Unit tests, browser walkthrough; student's 12 manual checks on the phone | None recorded |
-| 3 | Chat List, Global Search, Contacts, New Message, ContactList, HeaderIconButton, chat navigation helpers, TemporaryRouteScreen, new selectors and tests; ChatHeader gained an optional ☰ icon | Unit tests (88), type-check, Android export, browser walkthrough; phone test pending | None recorded |
+| 3 | Chat List, Global Search, Contacts, New Message, ContactList, HeaderIconButton, chat navigation helpers, TemporaryRouteScreen, new selectors and tests; ChatHeader gained an optional ☰ icon | Unit tests (88), type-check, Android export, browser walkthrough; student's 12 manual checks on the phone | None recorded |
+| 4 | Private Chat, Contact Profile, Shared Media, Media Viewer, ChatTimeline, NotFound, useKeyboardVisible, timeline/viewer/file helpers and tests | Unit tests (121), type-check, Android export, browser walkthrough (light; dark at 130%; 60-message chat); phone test pending | None recorded |
+
+## Bugs found and fixed
+
+| Phase | Bug | Found by | Fix |
+|---|---|---|---|
+| 1 | Message text overlapped the timestamp | Student, on the phone | Time moved into a flex-wrap row ([revision 1](01-message-bubble/revision-1-timestamp-overlap.md)) |
+| 1 | Chat taps and drawer items seemed to do nothing | Student, on the phone | Gallery taps show an Alert; drawer runs the item after it has closed |
+| 1 | Floating pencil button had an odd shape | Student, on the phone | Rebuilt as two layers (shadow layer + clipped ripple) |
+| 1 | Floating button and composer too close to the system navigation bar | Student, on the phone | Safe-area insets added |
 
 The student's own changes, when made, go in the "Student edits" column and in
 [01-message-bubble/changes.md](01-message-bubble/changes.md).

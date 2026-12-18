@@ -25,6 +25,8 @@ import {
 import { countries, DEFAULT_COUNTRY_CODE } from '../src/data/countries';
 import { selectChatRow, selectContactSections, selectLastMessage as lastOf, selectPrivateChatId, selectUnreadTotal } from '../src/store/selectors';
 import { makeSnippet } from '../src/utils/search';
+import { buildTimeline, clampIndex, findTimelineIndex, selectChatPhotos, selectPrivateChatUser, viewerStartIndex } from '../src/store/timeline';
+import { fileExtension, formatFileSize, linkDomain } from '../src/utils/files';
 import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
@@ -267,6 +269,84 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   check(read.chats['c_yousef'].unreadCount === 0 && read.chats['c_team'].unreadCount === 3, 'unread: opening one chat clears only that chat');
   check(appReducer(read, { type: 'MARK_READ', chatId: 'c_yousef' }) === read, 'unread: marking a read chat again changes nothing');
   check(selectUnreadTotal(read) === selectUnreadTotal(s) - 2, 'unread: total goes down by the cleared count');
+}
+
+// ---------- Phase 4: private chat, profile, shared media, viewer ----------
+{
+  const s = fresh();
+  const send = (st: AppState, chatId: string, text: string, id: string, at: number) =>
+    appReducer(st, { type: 'SEND_MESSAGE', chatId, messageId: id, text, createdAt: at });
+  const later = Date.now() + 60_000;
+
+  // Sending
+  const sent = send(s, 'c_adam', '  Hello Adam  ', 'm_p4_1', later);
+  const last = sent.messages['c_adam'][sent.messages['c_adam'].length - 1];
+  check(last.id === 'm_p4_1' && last.text === 'Hello Adam' && last.senderId === s.currentUserId && last.status === 'sent', 'send: message is added, trimmed, mine, one tick');
+  check(sent.messages['c_adam'].length === s.messages['c_adam'].length + 1 && s.messages['c_adam'].length === sent.messages['c_adam'].length - 1, 'send: original state is unchanged (immutable)');
+  check(send(s, 'c_adam', '', 'm_p4_2', later) === s && send(s, 'c_adam', '   \n\t ', 'm_p4_3', later) === s, 'send: empty and whitespace-only messages are rejected');
+  check(send(s, 'c_missing', 'hi', 'm_p4_4', later) === s, 'send: unknown chat ID is ignored');
+
+  // Chat List preview and order follow the store
+  const row = selectChatRow(sent, sent.chats['c_adam'], later);
+  check(row.preview === 'Hello Adam' && row.outgoingStatus === 'sent' && row.time !== '', 'send: Chat List preview, ticks and time update');
+  const order = selectChatList(sent);
+  check(order[order.findIndex(c => !c.pinned)].id === 'c_adam', 'send: the chat moves to the top of the unpinned chats');
+
+  // Contact lookup
+  check(selectPrivateChatUser(s, 'c_maya')?.id === 'u_maya', 'profile: private chat resolves to the right contact');
+  check(selectPrivateChatUser(s, 'c_team') === undefined && selectPrivateChatUser(s, 'nope') === undefined && selectPrivateChatUser(s, undefined) === undefined,
+    'profile: groups and invalid IDs give no contact');
+
+  // Notifications toggle = the same muted flag the Chat List uses
+  const muted = appReducer(s, { type: 'TOGGLE_MUTE', chatId: 'c_maya' });
+  check(muted.chats['c_maya'].muted && selectChatRow(muted, muted.chats['c_maya']).muted, 'notifications: turning off mutes the chat in the Chat List');
+  const unmuted = appReducer(muted, { type: 'TOGGLE_MUTE', chatId: 'c_maya' });
+  check(!unmuted.chats['c_maya'].muted && !selectChatRow(unmuted, unmuted.chats['c_maya']).muted, 'notifications: turning on again unmutes it');
+
+  // Shared media belongs to one chat only
+  const maya = selectSharedMedia(s, 'c_maya');
+  check(maya.photos.length === 4 && maya.photos.every(p => p.chatId === 'c_maya' && p.kind === 'image'), 'media: only this chat\'s photos');
+  check([...maya.files, ...maya.links].every(i => i.chatId === 'c_maya'), 'media: only this chat\'s files and links');
+  const other = selectSharedMedia(s, 'c_karim');
+  check(other.photos.every(p => p.chatId === 'c_karim') && other.files.every(f => f.chatId === 'c_karim'), 'media: another chat does not show Maya\'s items');
+  const none = selectSharedMedia(s, 'c_unknown');
+  check(none.photos.length === 0 && none.files.length === 0 && none.links.length === 0, 'media: unknown chat gives three empty tabs');
+  check(formatFileSize(96) === '96 KB' && formatFileSize(2310) === '2.3 MB', 'files: sizes in KB and MB');
+  check(fileExtension('Chat_List_Wireframe.pdf') === 'pdf' && fileExtension('README') === 'file', 'files: extension or "file"');
+  check(linkDomain('https://www.reactnative.dev/docs/flatlist') === 'reactnative.dev', 'links: domain shown in previews');
+
+  // Media Viewer
+  const photos = selectChatPhotos(s, 'c_maya');
+  check(photos.length === 4 && photos.every((p, i) => i === 0 || photos[i - 1].createdAt <= p.createdAt), 'viewer: photos of the chat, oldest first');
+  check(viewerStartIndex(photos, photos[2].id) === 2, 'viewer: opens at the tapped photo');
+  check(viewerStartIndex(photos, 'm_not_a_photo') === 0 && viewerStartIndex(photos, undefined) === 0, 'viewer: unknown photo ID falls back to the first');
+  check(clampIndex(-1, 4) === 0 && clampIndex(4, 4) === 3 && clampIndex(2, 4) === 2 && clampIndex(3, 0) === 0, 'viewer: cannot go before the first or after the last photo');
+  check(selectChatPhotos(s, 'c_unknown').length === 0, 'viewer: invalid chat has no photos');
+
+  // Timeline and search navigation
+  const items = buildTimeline(s.messages['c_maya'], s.currentUserId);
+  check(items[0].kind === 'date', 'timeline: starts with a date separator');
+  const dateCount = items.filter(i => i.kind === 'date').length;
+  check(dateCount >= 3, 'timeline: one date separator per day');
+  const msgs = items.filter(i => i.kind === 'message');
+  check(msgs.length === s.messages['c_maya'].length, 'timeline: every message appears once');
+  check(msgs.filter(i => i.kind === 'message' && i.isOutgoing).every(i => i.kind === 'message' && i.message.senderId === s.currentUserId), 'timeline: outgoing = sent by me');
+  const lastRow = msgs[msgs.length - 1];
+  check(lastRow.kind === 'message' && lastRow.isLastInGroup, 'timeline: the last message ends its group');
+  const result = searchAll(s, 'style guide').messages[0];
+  check(result !== undefined && result.chatId === 'c_maya', 'search: finds the message to open');
+  const idx = findTimelineIndex(items, result?.id);
+  check(idx >= 0 && items[idx].kind === 'message', 'search: the result message is found in the chat');
+  check(findTimelineIndex(items, 'm_missing') === -1 && findTimelineIndex(items, undefined) === -1, 'search: missing message ID is handled');
+  const teamItems = buildTimeline(s.messages['c_team'], s.currentUserId);
+  check(teamItems.some(i => i.kind === 'service'), 'timeline: service messages become pills');
+
+  // Empty conversation
+  const started = appReducer(s, { type: 'START_PRIVATE_CHAT', userId: 'u_hana', chatId: 'c_hana_p4' });
+  check(buildTimeline(started.messages['c_hana_p4'], s.currentUserId).length === 0, 'empty chat: no rows (the screen shows its empty state)');
+  const firstMsg = send(started, 'c_hana_p4', 'First!', 'm_p4_first', later);
+  check(buildTimeline(firstMsg.messages['c_hana_p4'], s.currentUserId).length === 2 && selectChatRow(firstMsg, firstMsg.chats['c_hana_p4']).preview === 'First!',
+    'empty chat: the first message adds a date and the message, and updates the preview');
 }
 
 console.log(`\n${passed} checks passed`);

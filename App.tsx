@@ -11,6 +11,10 @@ import ChatListScreen from './src/screens/main/ChatListScreen';
 import GlobalSearchScreen from './src/screens/main/GlobalSearchScreen';
 import ContactsScreen from './src/screens/main/ContactsScreen';
 import NewMessageScreen from './src/screens/main/NewMessageScreen';
+import PrivateChatScreen from './src/screens/chat/PrivateChatScreen';
+import ContactProfileScreen from './src/screens/chat/ContactProfileScreen';
+import SharedMediaScreen from './src/screens/chat/SharedMediaScreen';
+import MediaViewerScreen from './src/screens/chat/MediaViewerScreen';
 import WelcomeScreen from './src/screens/auth/WelcomeScreen';
 import PhoneNumberScreen from './src/screens/auth/PhoneNumberScreen';
 import VerificationCodeScreen from './src/screens/auth/VerificationCodeScreen';
@@ -34,9 +38,18 @@ function RootNavigator() {
             <Stack.Screen name="Contacts" component={ContactsScreen} />
             <Stack.Screen name="NewMessage" component={NewMessageScreen} />
 
-            {/* TEMPORARY development routes, replaced by the real screens in Phases 4–7.
+            {/* Screens 8–11 (Phase 4). */}
+            <Stack.Screen name="PrivateChat" component={PrivateChatScreen} />
+            <Stack.Screen name="ContactProfile" component={ContactProfileScreen} />
+            <Stack.Screen name="SharedMedia" component={SharedMediaScreen} />
+            <Stack.Screen
+              name="MediaViewer"
+              component={MediaViewerScreen}
+              options={{ animation: 'fade', contentStyle: { backgroundColor: '#000000' } }}
+            />
+
+            {/* TEMPORARY development routes, replaced by the real screens in Phases 5–7.
                 Not counted as assignment screens. */}
-            <Stack.Screen name="PrivateChat" component={TemporaryRouteScreen} />
             <Stack.Screen name="GroupChat" component={TemporaryRouteScreen} />
             <Stack.Screen name="ChannelFeed" component={TemporaryRouteScreen} />
             <Stack.Screen name="NewGroupMembers" component={TemporaryRouteScreen} />
