@@ -14,6 +14,15 @@ import {
 } from '../src/store/selectors';
 import { toggleMember } from '../src/utils/selection';
 import { clampTextScale } from '../src/theme/typography';
+import {
+  DEMO_VERIFICATION_CODE,
+  digitsOnly,
+  formatPhoneNumber,
+  isCorrectDemoCode,
+  isValidPhoneNumber,
+  toNationalNumber,
+} from '../src/utils/phone';
+import { countries, DEFAULT_COUNTRY_CODE } from '../src/data/countries';
 
 let passed = 0;
 function check(condition: boolean, label: string): void {
@@ -164,6 +173,30 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   check(contacts[0].firstName === 'Adam', 'contacts are sorted A–Z');
   check(selectChatTitle(s, s.chats['c_maya']) === 'Maya Haddad', 'private chat title comes from the user record');
   check(selectGroupMembers(s, 'c_team').some(m => m.isAdmin && m.user.id === 'u_yousef'), 'group members mark the administrator');
+}
+
+// ---------- Phase 2: phone number and verification code ----------
+{
+  check(DEFAULT_COUNTRY_CODE === 'PS' && countries.find(c => c.code === 'PS')?.dialCode === '+970', 'default country is Palestine (+970)');
+  check(new Set(countries.map(c => c.code)).size === countries.length, 'country codes are unique');
+  check(countries.some(c => c.name === 'Palestine' && c.dialCode === '+972'), 'Palestine is also available with +972');
+  check(formatPhoneNumber('+972', '0599123456') === '+972 599 123 456', '+972 numbers are formatted the same way');
+  check(digitsOnly('059-912 34ab') === '05991234', 'digitsOnly keeps digits only');
+  check(toNationalNumber('0599123456') === '599123456', 'one leading 0 (trunk prefix) is dropped');
+  check(!isValidPhoneNumber(''), 'empty number is invalid');
+  check(!isValidPhoneNumber('59912'), 'too-short number is invalid');
+  check(!isValidPhoneNumber('0123456'), 'leading 0 does not count toward the minimum length');
+  check(isValidPhoneNumber('599123456') && isValidPhoneNumber('0599123456'), 'normal 9-digit number is valid, with or without 0');
+  check(!isValidPhoneNumber('1234567890123'), 'too-long number is invalid');
+  check(formatPhoneNumber('+970', '0599123456') === '+970 599 123 456', 'full number is formatted with the dial code');
+  check(formatPhoneNumber('+44', '7700900123') === '+44 770 090 012 3', 'remainder digits form the last group');
+  check(isCorrectDemoCode(DEMO_VERIFICATION_CODE) && DEMO_VERIFICATION_CODE === '12345', 'demo code 12345 is accepted');
+  check(!isCorrectDemoCode('54321') && !isCorrectDemoCode('1234') && !isCorrectDemoCode(''), 'any other code is rejected');
+
+  const s = fresh();
+  check(!s.auth.isSignedIn, 'app starts signed out (auth screens first)');
+  const signed = appReducer(s, { type: 'SIGN_IN', phoneNumber: formatPhoneNumber('+970', '0599123456') });
+  check(signed.auth.isSignedIn && signed.users[s.currentUserId].phone === '+970 599 123 456', 'SIGN_IN stores the formatted number');
 }
 
 console.log(`\n${passed} checks passed`);

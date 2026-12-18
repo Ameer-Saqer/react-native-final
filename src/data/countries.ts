@@ -20,6 +20,9 @@ export const countries: Country[] = [
   { code: 'MA', name: 'Morocco', dialCode: '+212', flag: '🇲🇦' },
   { code: 'OM', name: 'Oman', dialCode: '+968', flag: '🇴🇲' },
   { code: 'PS', name: 'Palestine', dialCode: '+970', flag: '🇵🇸' },
+  // Palestinian mobile numbers are also used with +972, so Palestine is offered with both codes.
+  // `code` must stay unique (it is the list key and the selected-row check), hence the suffix.
+  { code: 'PS-972', name: 'Palestine', dialCode: '+972', flag: '🇵🇸' },
   { code: 'QA', name: 'Qatar', dialCode: '+974', flag: '🇶🇦' },
   { code: 'SA', name: 'Saudi Arabia', dialCode: '+966', flag: '🇸🇦' },
   { code: 'TN', name: 'Tunisia', dialCode: '+216', flag: '🇹🇳' },

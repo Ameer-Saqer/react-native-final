@@ -4,15 +4,20 @@ A university course project that recreates **20 Telegram for Android screens** w
 React Native, using fictional users, local sample data and simulated sign-in.
 There is no backend and no connection to Telegram servers.
 
-> **Status:** Phase 1 (foundation: data, store, theme, components). The 20 screens are built from Phase 2 onward.
+> **Status:** Phase 2 (authentication). Screens 1–3 are built. After sign-in the app opens a **temporary** component gallery until the Chat List is built in Phase 3; that gallery is not one of the 20 screens.
 > Running the app currently opens a temporary **component gallery** screen.
 
 ## Demo sign-in
 
-| Field | Value |
+Sign-in is simulated on the device: no SMS is sent and there is no server.
+
+| Step | What to do |
 |---|---|
-| Phone number | Any sample number, e.g. `599 123 456` |
-| Verification code | **`12345`** (fixed demo code) |
+| 1. Welcome | Tap **Start Messaging** |
+| 2. Phone Number | Country defaults to **Palestine (+970)**; tap the country to change it (Palestine is also listed with **+972**). Enter 7–12 digits, e.g. `599 123 456` (a leading `0` is allowed and dropped). **Continue** is disabled until the number is valid. |
+| 3. Verification Code | Enter **`12345`**. Any other code shows an error and clears the boxes. **Wrong number? Edit it** (or back) returns to the Phone Number screen with the country and number kept. |
+
+After the correct code the auth screens are removed from the navigation stack, so the Android back button cannot return to them. The sign-in is kept in memory only: reloading the app (`r` in the Expo terminal) starts again at Welcome.
 
 ## Tech stack
 
@@ -58,7 +63,7 @@ npx expo start --tunnel
 | `npx expo start` | Start Metro and show the QR code |
 | `r` (in the Expo terminal) | Reload the app |
 | `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
-| `npm test` | Run the reducer and selector tests |
+| `npm test` | Run the reducer, selector and phone/code tests |
 | `npx expo install <pkg>` | Add a package with the version that matches SDK 58 |
 
 ## Project structure
@@ -80,11 +85,13 @@ src/
     palettes.ts              Light/dark colours and 5 accent colours
     typography.ts            Font sizes and text-scale limits
     ThemeContext.tsx         ThemeProvider and useAppTheme()
-  components/                14 reusable, theme-aware components
+  components/                15 reusable, theme-aware components (incl. PrimaryButton)
   utils/                     Time formatting, names/initials, IDs, member selection
+  utils/phone.ts             Phone-number validation/formatting and the demo code check
   navigation/types.ts        Typed route list (RootStackParamList)
-  screens/dev/               Temporary component gallery (removed when screens are built)
-tests/store.test.ts          Reducer and selector tests (npm test)
+  screens/auth/              Screens 1–3: Welcome, Phone Number, Verification Code (+ shared AuthLayout)
+  screens/dev/               Temporary component gallery, shown after sign-in until Phase 3
+tests/store.test.ts          Reducer, selector and phone/code tests (npm test)
 docs/ai-usage/               AI prompt, original output and student changes
 assets/media/                Original sample photos (drawn for this project)
 ```
@@ -93,9 +100,9 @@ assets/media/                Original sample photos (drawn for this project)
 
 | No. | Screen | Status |
 |---|---|---|
-| 1 | Welcome | Planned |
-| 2 | Phone Number | Planned |
-| 3 | Verification Code | Planned |
+| 1 | Welcome | Built (Phase 2) |
+| 2 | Phone Number | Built (Phase 2) |
+| 3 | Verification Code | Built (Phase 2) |
 | 4 | Chat List | Planned |
 | 5 | Global Search | Planned |
 | 6 | Contacts | Planned |
@@ -119,3 +126,4 @@ assets/media/                Original sample photos (drawn for this project)
 - All contacts, messages, groups, channels and media are fictional and stored locally.
 - The sample photos in `assets/media` were drawn for this project (no third-party images).
 - Telegram is the visual reference only; this project is not affiliated with Telegram.
+- The Welcome illustration is original (a generic paper-plane glyph and plain shapes), not the Telegram logo.
