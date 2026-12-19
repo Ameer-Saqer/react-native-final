@@ -7,7 +7,7 @@ import { selectMessages } from './selectors';
 export type TimelineItem =
   | { kind: 'date'; key: string; label: string }
   | { kind: 'service'; key: string; message: Message }
-  | { kind: 'message'; key: string; message: Message; isOutgoing: boolean; isLastInGroup: boolean };
+  | { kind: 'message'; key: string; message: Message; isOutgoing: boolean; isFirstInGroup: boolean; isLastInGroup: boolean };
 
 /**
  * Rows in reading order (oldest first): a date pill before the first message of each day,
@@ -28,7 +28,16 @@ export function buildTimeline(messages: readonly Message[], currentUserId: ID, n
     }
     const endsRun =
       !next || next.kind === 'service' || next.senderId !== message.senderId || isDifferentDay(message.createdAt, next.createdAt);
-    items.push({ kind: 'message', key: message.id, message, isOutgoing: message.senderId === currentUserId, isLastInGroup: endsRun });
+    const startsRun =
+      !prev || prev.kind === 'service' || prev.senderId !== message.senderId || isDifferentDay(prev.createdAt, message.createdAt);
+    items.push({
+      kind: 'message',
+      key: message.id,
+      message,
+      isOutgoing: message.senderId === currentUserId,
+      isFirstInGroup: startsRun, // groups show the sender's name here
+      isLastInGroup: endsRun, // tail corner (and, in groups, the sender's avatar) here
+    });
   });
   return items;
 }

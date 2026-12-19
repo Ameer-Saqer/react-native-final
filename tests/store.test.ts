@@ -27,6 +27,9 @@ import { selectChatRow, selectContactSections, selectLastMessage as lastOf, sele
 import { makeSnippet } from '../src/utils/search';
 import { buildTimeline, clampIndex, findTimelineIndex, selectChatPhotos, selectPrivateChatUser, viewerStartIndex } from '../src/store/timeline';
 import { fileExtension, formatFileSize, linkDomain } from '../src/utils/files';
+import { isValidGroupName, normalizeGroupName } from '../src/utils/groupName';
+import { selectChatSubtitle, selectGroupMembersForInfo } from '../src/store/selectors';
+import { createId } from '../src/utils/ids';
 import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
@@ -347,6 +350,86 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   const firstMsg = send(started, 'c_hana_p4', 'First!', 'm_p4_first', later);
   check(buildTimeline(firstMsg.messages['c_hana_p4'], s.currentUserId).length === 2 && selectChatRow(firstMsg, firstMsg.chats['c_hana_p4']).preview === 'First!',
     'empty chat: the first message adds a date and the message, and updates the preview');
+}
+
+// ---------- Phase 5: groups ----------
+{
+  const s = fresh();
+  const later = Date.now() + 120_000;
+
+  // Selecting members
+  let sel: string[] = [];
+  sel = toggleMember(sel, 'u_maya');
+  sel = toggleMember(sel, 'u_karim');
+  check(sel.join() === 'u_maya,u_karim', 'select: contacts are added in the order picked');
+  sel = toggleMember(sel, 'u_maya');
+  check(sel.join() === 'u_karim', 'select: tapping again deselects');
+  sel = toggleMember(toggleMember(sel, 'u_sara'), 'u_maya');
+  check(new Set(sel).size === sel.length, 'select: no contact is ever selected twice');
+  // Searching only filters what is shown; the selection is separate and unchanged.
+  const before = sel.join();
+  const filtered = selectContactSections(s, 'kar').flatMap(x => x.data).map(u => u.id);
+  check(filtered.join() === 'u_karim' && sel.join() === before, 'select: searching keeps the selection');
+  check(selectContactSections(s, '').flatMap(x => x.data).length === 12 && sel.join() === before, 'select: clearing the search keeps the selection');
+  check(!selectContactSections(s).flatMap(x => x.data).some(u => u.id === s.currentUserId), 'select: the current user is not selectable');
+
+  // Group name rules
+  check(!isValidGroupName('') && !isValidGroupName('    ') && !isValidGroupName('\n\t'), 'name: empty or whitespace-only is invalid');
+  check(isValidGroupName('  Study Group ') && normalizeGroupName('  Study   Group \n') === 'Study Group', 'name: spaces are trimmed and collapsed');
+  check(!isValidGroupName('x'.repeat(65)) && isValidGroupName('x'.repeat(64)), 'name: at most 64 characters');
+
+  // Creating a group
+  const create = (st: AppState, id: string, title: string, members: string[]) =>
+    appReducer(st, { type: 'CREATE_GROUP', chatId: id, title, memberIds: members, createdAt: later, serviceMessageId: `${id}_svc` });
+  const g = create(s, 'c_grp1', normalizeGroupName('  Study   Group '), ['u_maya', 'u_karim', 'u_maya', s.currentUserId]);
+  const chat = g.chats['c_grp1'];
+  check(chat?.type === 'group' && chat.title === 'Study Group', 'create: group exists with the trimmed name');
+  if (chat?.type === 'group') {
+    check(chat.memberIds.filter(id => id === s.currentUserId).length === 1 && chat.memberIds[0] === s.currentUserId, 'create: current user included exactly once, as creator');
+    check(chat.adminIds.length === 1 && chat.adminIds[0] === s.currentUserId, 'create: current user is the only administrator');
+    check(chat.memberIds.length === 3 && chat.memberIds.includes('u_maya') && chat.memberIds.includes('u_karim'), 'create: every selected member exactly once');
+    check(selectChatSubtitle(g, chat).startsWith('3 members'), 'create: member count is correct');
+    const info = selectGroupMembersForInfo(g, 'c_grp1');
+    check(info[0].user.id === s.currentUserId && info[0].role === 'owner' && info.slice(1).every(m => m.role === 'member'), 'create: Group Info shows me as owner, others as members');
+  }
+  check(create(s, 'c_bad', '   ', ['u_maya']) === s, 'create: whitespace name is refused');
+  check(create(s, 'c_bad', 'Solo', [s.currentUserId]) === s && create(s, 'c_bad', 'Nobody', []) === s, 'create: at least one other member is needed');
+  check(create(g, 'c_grp1', 'Again', ['u_sara']) === g, 'create: the same group ID cannot be created twice (double tap)');
+  const ids = new Set(Array.from({ length: 50 }, () => createId('c')));
+  check(ids.size === 50, 'create: generated group IDs are unique');
+
+  // Chat List
+  const list = selectChatList(g);
+  check(list.some(c => c.id === 'c_grp1') && list[list.findIndex(c => !c.pinned)].id === 'c_grp1', 'chat list: new group appears at the top of the unpinned chats');
+  const newRow = selectChatRow(g, g.chats['c_grp1'], later);
+  check(newRow.preview.includes('created the group') && newRow.chatType === 'group', 'chat list: new group shows its "created" notice');
+
+  // Sending in a group
+  const sent = appReducer(s, { type: 'SEND_MESSAGE', chatId: 'c_team', messageId: 'm_p5_1', text: ' Hello team ', createdAt: later });
+  const lastMsg = sent.messages['c_team'][sent.messages['c_team'].length - 1];
+  check(lastMsg.text === 'Hello team' && lastMsg.status === 'sent', 'group send: message added with one tick');
+  const teamRow = selectChatRow(sent, sent.chats['c_team'], later);
+  check(teamRow.preview === 'Hello team' && teamRow.senderPrefix === 'You', 'group send: preview shows "You: Hello team"');
+  check(appReducer(s, { type: 'SEND_MESSAGE', chatId: 'c_team', messageId: 'm_p5_2', text: '  ', createdAt: later }) === s, 'group send: whitespace refused');
+  const sentNew = appReducer(g, { type: 'SEND_MESSAGE', chatId: 'c_grp1', messageId: 'm_p5_3', text: 'First', createdAt: later + 1 });
+  const order = selectChatList(sentNew);
+  check(order[order.findIndex(c => !c.pinned)].id === 'c_grp1', 'group send: newest group stays first among unpinned chats');
+
+  // Timeline: names on the first bubble of a run, avatars on the last
+  const team = buildTimeline(s.messages['c_team'], s.currentUserId).filter(i => i.kind === 'message');
+  check(team.every(i => i.kind === 'message' && typeof i.isFirstInGroup === 'boolean'), 'group timeline: runs are marked');
+  check(team.some(i => i.kind === 'message' && !i.isOutgoing), 'group timeline: has messages from other members');
+
+  // Notifications and shared media
+  const muted = appReducer(s, { type: 'TOGGLE_MUTE', chatId: 'c_team' });
+  check(muted.chats['c_team'].muted && selectChatRow(muted, muted.chats['c_team']).muted, 'group notifications: off = muted in the Chat List');
+  const teamMedia = selectSharedMedia(s, 'c_team');
+  check(teamMedia.photos.length >= 1 && teamMedia.photos.every(p => p.chatId === 'c_team'), 'group media: only this group\'s photos');
+  check(selectSharedMedia(g, 'c_grp1').photos.length === 0, 'group media: a new group has none');
+  const teamInfo = selectGroupMembersForInfo(s, 'c_team');
+  check(teamInfo[0].user.id === 'u_yousef' && teamInfo[0].role === 'owner', 'group info: sample group owner is listed first');
+  check(teamInfo.length === (s.chats['c_team'].type === 'group' ? s.chats['c_team'].memberIds.length : -1), 'group info: every member is listed');
+  check(selectGroupMembersForInfo(s, 'c_maya').length === 0 && selectGroupMembersForInfo(s, 'nope').length === 0, 'group info: invalid group IDs give no members');
 }
 
 console.log(`\n${passed} checks passed`);

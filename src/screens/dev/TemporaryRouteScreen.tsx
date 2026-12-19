@@ -13,12 +13,10 @@ import { messagePreviewText, selectChatRow, selectChatSubtitle } from '../../sto
 import { useAppTheme } from '../../theme/ThemeContext';
 import ChatHeader from '../../components/ChatHeader';
 
-export type TemporaryRouteName = 'GroupChat' | 'ChannelFeed' | 'NewGroupMembers' | 'NewChannel' | 'Settings';
+export type TemporaryRouteName = 'ChannelFeed' | 'NewChannel' | 'Settings';
 
 const PLANNED: Record<TemporaryRouteName, { screen: string; phase: string }> = {
-  GroupChat: { screen: 'Screen 12 · Group Chat', phase: 'Phase 5' },
   ChannelFeed: { screen: 'Screen 16 · Channel Feed', phase: 'Phase 6' },
-  NewGroupMembers: { screen: 'Screen 14 · New Group: Select Members', phase: 'Phase 5' },
   NewChannel: { screen: 'Screen 18 · New Channel', phase: 'Phase 6' },
   Settings: { screen: 'Screen 19 · Settings', phase: 'Phase 7' },
 };
@@ -38,7 +36,7 @@ export default function TemporaryRouteScreen({ navigation, route }: Props) {
   const row = chat ? selectChatRow(state, chat) : undefined;
 
   // A conversation counts as read once it is actually opened (not when its row is tapped).
-  // The real chat screens (Private Chat since Phase 4) do the same.
+  // The real chat screens (Private Chat, Group Chat) do the same.
   const chatId = chat?.id;
   useEffect(() => {
     if (chatId) dispatch(markRead(chatId));

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, type RefObject } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import type { ID } from '../types/models';
+import type { ID, ImageKey } from '../types/models';
 import type { TimelineItem } from '../store/timeline';
 import { useAppTheme } from '../theme/ThemeContext';
 import { formatClock } from '../utils/formatTime';
+import Avatar from './Avatar';
 import DateSeparator from './DateSeparator';
 import MessageBubble from './MessageBubble';
 
@@ -15,16 +16,26 @@ interface ChatTimelineProps {
   /** Draws a soft highlight behind this message (the search result). */
   highlightMessageId?: ID;
   onImagePress?: (messageId: ID) => void;
-  /** Groups (Phase 5): name above incoming messages. */
-  senderName?: (senderId: ID) => string | undefined;
+  /**
+   * Groups: who sent each incoming message. When given, the name is shown on the first bubble
+   * of a run and the avatar beside the last one (Telegram layout); name and avatar share a colour.
+   */
+  sender?: (senderId: ID) => SenderInfo | undefined;
 }
+
+export interface SenderInfo {
+  name: string;
+  imageKey?: ImageKey;
+}
+
+const SENDER_AVATAR = 34;
 
 /**
  * Message list shared by Private Chat and, later, Group Chat and Channel Feed.
  * The FlatList is inverted (newest at the bottom, like every chat app): it opens at the
  * latest message without measuring, and offset 0 is always "the newest message".
  */
-export default function ChatTimeline({ items, listRef, targetMessageId, highlightMessageId, onImagePress, senderName }: ChatTimelineProps) {
+export default function ChatTimeline({ items, listRef, targetMessageId, highlightMessageId, onImagePress, sender }: ChatTimelineProps) {
   const { colors, spacing } = useAppTheme();
   const data = useMemo(() => [...items].reverse(), [items]);
 
@@ -58,21 +69,37 @@ export default function ChatTimeline({ items, listRef, targetMessageId, highligh
         if (item.kind === 'service') return <DateSeparator label={item.message.text ?? ''} />;
         const m = item.message;
         const highlighted = m.id === highlightMessageId;
+        const info = !item.isOutgoing && sender ? sender(m.senderId) : undefined;
+        const bubble = (
+          <MessageBubble
+            isOutgoing={item.isOutgoing}
+            time={formatClock(m.createdAt)}
+            text={m.text}
+            imageKey={m.imageKey}
+            status={item.isOutgoing ? m.status : undefined}
+            senderName={info && item.isFirstInGroup ? info.name : undefined}
+            senderSeed={m.senderId}
+            views={m.views}
+            reactions={m.reactions}
+            isLastInGroup={item.isLastInGroup}
+            onImagePress={m.kind === 'image' && onImagePress ? () => onImagePress(m.id) : undefined}
+          />
+        );
         return (
           <View style={[styles.row, highlighted && { backgroundColor: colors.accent + '33' }]}>
-            <MessageBubble
-              isOutgoing={item.isOutgoing}
-              time={formatClock(m.createdAt)}
-              text={m.text}
-              imageKey={m.imageKey}
-              status={item.isOutgoing ? m.status : undefined}
-              senderName={!item.isOutgoing ? senderName?.(m.senderId) : undefined}
-              senderSeed={m.senderId}
-              views={m.views}
-              reactions={m.reactions}
-              isLastInGroup={item.isLastInGroup}
-              onImagePress={m.kind === 'image' && onImagePress ? () => onImagePress(m.id) : undefined}
-            />
+            {sender && !item.isOutgoing ? (
+              // Group layout: avatar column on the left, shown once per run of messages.
+              <View style={styles.withAvatar}>
+                <View style={styles.avatarSlot}>
+                  {info && item.isLastInGroup ? (
+                    <Avatar name={info.name} seed={m.senderId} imageKey={info.imageKey} size={SENDER_AVATAR} />
+                  ) : null}
+                </View>
+                <View style={styles.flex}>{bubble}</View>
+              </View>
+            ) : (
+              bubble
+            )}
           </View>
         );
       }}
@@ -82,4 +109,7 @@ export default function ChatTimeline({ items, listRef, targetMessageId, highligh
 
 const styles = StyleSheet.create({
   row: { paddingVertical: 1 },
+  withAvatar: { flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 6 },
+  avatarSlot: { width: SENDER_AVATAR, marginBottom: 2 },
+  flex: { flex: 1 },
 });

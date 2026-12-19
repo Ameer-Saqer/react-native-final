@@ -72,9 +72,13 @@ export function selectPrivateChatId(state: AppState, userId: ID): ID | undefined
   return Object.values(state.chats).find(c => c.type === 'private' && c.userId === userId)?.id;
 }
 
+export type MemberRole = 'owner' | 'admin' | 'member';
+
 export interface GroupMember {
   user: User;
   isAdmin: boolean;
+  /** Owner = the first administrator (the creator); other administrators are 'admin'. */
+  role: MemberRole;
 }
 
 /** Members of a group in their stored order, each marked admin or not. */
@@ -84,7 +88,20 @@ export function selectGroupMembers(state: AppState, chatId: ID): GroupMember[] {
   return chat.memberIds
     .map(id => state.users[id])
     .filter((user): user is User => user !== undefined)
-    .map(user => ({ user, isAdmin: chat.adminIds.includes(user.id) }));
+    .map(user => {
+      const isAdmin = chat.adminIds.includes(user.id);
+      const role: MemberRole = chat.adminIds[0] === user.id ? 'owner' : isAdmin ? 'admin' : 'member';
+      return { user, isAdmin, role };
+    });
+}
+
+const ROLE_ORDER: Record<MemberRole, number> = { owner: 0, admin: 1, member: 2 };
+
+/** Group Info order (as in Telegram): owner, then admins, then everyone else A–Z. */
+export function selectGroupMembersForInfo(state: AppState, chatId: ID): GroupMember[] {
+  return selectGroupMembers(state, chatId).sort(
+    (a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || fullName(a.user).localeCompare(fullName(b.user)),
+  );
 }
 
 export const isGroup = (chat: Chat | undefined): chat is GroupChat => chat?.type === 'group';

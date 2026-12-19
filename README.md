@@ -4,7 +4,7 @@ A university course project that recreates **20 Telegram for Android screens** w
 React Native, using fictional users, local sample data and simulated sign-in.
 There is no backend and no connection to Telegram servers.
 
-> **Status:** Phase 4 (Private Chats & Media). Screens 1–11 are built. Group Chat, Channel Feed, New Group, New Channel and Settings still open clearly labelled **temporary development routes**; those routes are not assignment screens.
+> **Status:** Phase 5 (Groups). Screens 1–15 are built. Channel Feed, New Channel and Settings still open clearly labelled **temporary development routes**; those routes are not assignment screens.
 > Running the app currently opens a temporary **component gallery** screen.
 
 ## Demo sign-in
@@ -63,7 +63,7 @@ npx expo start --tunnel
 | `npx expo start` | Start Metro and show the QR code |
 | `r` (in the Expo terminal) | Reload the app |
 | `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
-| `npm test` | Run all unit tests (121 checks) |
+| `npm test` | Run all unit tests (154 checks) |
 | `npx expo install <pkg>` | Add a package with the version that matches SDK 58 |
 
 ## Project structure
@@ -85,15 +85,17 @@ src/
     palettes.ts              Light/dark colours and 5 accent colours
     typography.ts            Font sizes and text-scale limits
     ThemeContext.tsx         ThemeProvider and useAppTheme()
-  components/                20 reusable, theme-aware components (incl. ChatTimeline, ContactList, NotFound)
+  components/                22 reusable, theme-aware components (incl. ConversationView, ChatTimeline, ContactList, SelectedChips)
   utils/                     Time formatting, names/initials, IDs, member selection
   utils/phone.ts             Phone-number validation/formatting and the demo code check
   utils/files.ts             File sizes, extensions and link domains for Shared Media
+  utils/groupName.ts         Group-name trimming and validation
   navigation/types.ts        Typed route list (RootStackParamList)
   screens/auth/              Screens 1–3: Welcome, Phone Number, Verification Code (+ shared AuthLayout)
   navigation/chatRoutes.ts   Opening chats by type; resolving or creating a private chat (no duplicates)
   screens/main/              Screens 4–7: Chat List, Global Search, Contacts, New Message
   screens/chat/              Screens 8–11: Private Chat, Contact Profile, Shared Media, Media Viewer
+  screens/group/             Screens 12–15: Group Chat, Group Info, New Group (Select Members, Group Details)
   store/timeline.ts          Message rows (date pills, bubble groups), photo order for the viewer, contact lookup
   hooks/useKeyboardVisible.ts  Keyboard open/closed (composer spacing)
   screens/dev/               TemporaryRouteScreen (later-phase routes) and the old component gallery (not reachable)
@@ -117,10 +119,10 @@ assets/media/                Original sample photos (drawn for this project)
 | 9 | Contact Profile | Built (Phase 4) |
 | 10 | Shared Media | Built (Phase 4) |
 | 11 | Media Viewer | Built (Phase 4) |
-| 12 | Group Chat | Planned |
-| 13 | Group Information | Planned |
-| 14 | New Group: Select Members | Planned |
-| 15 | New Group: Group Details | Planned |
+| 12 | Group Chat | Built (Phase 5) |
+| 13 | Group Information | Built (Phase 5) |
+| 14 | New Group: Select Members | Built (Phase 5) |
+| 15 | New Group: Group Details | Built (Phase 5) |
 | 16 | Channel Feed | Planned |
 | 17 | Channel Information | Planned |
 | 18 | New Channel | Planned |
@@ -134,6 +136,12 @@ assets/media/                Original sample photos (drawn for this project)
 - **Shared Media** has Media / Files / Links tabs for one chat ID only, with empty states; it works for any chat type.
 - **Media Viewer** is always dark, keeps each photo's aspect ratio, shows sender, date, caption and "2 of 4", and swipes between the chat's photos without going past the first or last.
 
+## Phase 5 at a glance
+
+- **Group Chat** uses the same `ConversationView` as Private Chat (one implementation of sending, mark-as-read, search jump and keyboard handling). Other members' messages show a coloured name on the first bubble of a run and the sender's avatar beside the last one.
+- **Group Info** shows the description, member count, every member with status and an **owner** / **admin** label, the Notifications switch (same `muted` flag as the Chat List) and Shared Media for this group.
+- **New Group** (from the drawer or New Message): pick members with check marks and removable chips (search never changes the selection; Next stays disabled until one is picked), then name the group. The name is trimmed, whitespace-only names are refused, Create works once even on a double tap, and the new group opens directly. Back then returns to the Chat List.
+
 ## Temporary development routes
 
 These routes already have their final names and parameters, but open `TemporaryRouteScreen`
@@ -142,13 +150,11 @@ They are **not** completed assignment screens.
 
 | Route | Params | Real screen | Phase |
 |---|---|---|---|
-| `GroupChat` | `{ chatId, messageId? }` | 12 Group Chat | 5 |
 | `ChannelFeed` | `{ chatId, messageId? }` | 16 Channel Feed | 6 |
-| `NewGroupMembers` | none | 14 New Group: Select Members | 5 |
 | `NewChannel` | none | 18 New Channel | 6 |
 | `Settings` | none | 19 Settings | 7 |
 
-Opening a chat clears its unread count: the opened screen (Private Chat, or the temporary route for groups and channels) dispatches MARK_READ.
+Opening a chat clears its unread count: the opened screen (Private Chat, Group Chat, or the temporary route for channels) dispatches MARK_READ.
 
 ## Notes
 
