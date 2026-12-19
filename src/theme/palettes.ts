@@ -44,6 +44,9 @@ export interface ColorPalette {
   avatarColors: readonly string[];
 }
 
+// Phase 7: accents were tuned so every combination reaches at least 3:1 contrast
+// (white on the accent, the accent on its background, time/ticks on outgoing bubbles);
+// checked by tests/store.test.ts. Telegram's default light blue is unchanged.
 interface AccentSpec {
   label: string;
   primary: string; // accent on light theme
@@ -58,16 +61,16 @@ export const accents: Record<AccentName, AccentSpec> = {
   blue: {
     label: 'Blue',
     primary: '#3390EC',
-    primaryDark: '#5EB5F7',
+    primaryDark: '#5288C1', // Telegram Night accent; white icons on it stay readable
     headerLight: '#517DA2',
     bubbleOutLight: '#EFFEDD',
     bubbleOutDark: '#2B5278',
-    readTicksLight: '#4FAE4E',
+    readTicksLight: '#3E9A3D',
   },
   green: {
     label: 'Green',
     primary: '#3FA84A',
-    primaryDark: '#6BCB73',
+    primaryDark: '#3F9452',
     headerLight: '#4A8F55',
     bubbleOutLight: '#DDF5D3',
     bubbleOutDark: '#2D5A3B',
@@ -75,17 +78,17 @@ export const accents: Record<AccentName, AccentSpec> = {
   },
   orange: {
     label: 'Orange',
-    primary: '#E8862E',
-    primaryDark: '#F4A55A',
+    primary: '#D2691E',
+    primaryDark: '#C8722A',
     headerLight: '#C9762F',
     bubbleOutLight: '#FDEBD3',
     bubbleOutDark: '#6A4524',
-    readTicksLight: '#C9762F',
+    readTicksLight: '#B06622',
   },
   violet: {
     label: 'Violet',
     primary: '#8A63D2',
-    primaryDark: '#AE8DF0',
+    primaryDark: '#8D6FD8',
     headerLight: '#7559B0',
     bubbleOutLight: '#ECE4FB',
     bubbleOutDark: '#47397A',
@@ -94,7 +97,7 @@ export const accents: Record<AccentName, AccentSpec> = {
   pink: {
     label: 'Pink',
     primary: '#DB5285',
-    primaryDark: '#F07FA8',
+    primaryDark: '#D05B8C',
     headerLight: '#BE4C77',
     bubbleOutLight: '#FCE2EB',
     bubbleOutDark: '#6B2F4A',
@@ -103,6 +106,9 @@ export const accents: Record<AccentName, AccentSpec> = {
 };
 
 export const ACCENT_NAMES = Object.keys(accents) as AccentName[];
+
+/** "Blue", "Green"… for Settings and Chat Appearance. */
+export const ACCENT_LABELS = Object.fromEntries(ACCENT_NAMES.map(n => [n, accents[n].label])) as Record<AccentName, string>;
 
 const AVATAR_COLORS = ['#E17076', '#FAA774', '#A695E7', '#7BC862', '#6EC9CB', '#65AADD', '#EE7AAE'] as const;
 

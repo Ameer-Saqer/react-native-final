@@ -4,8 +4,8 @@ A university course project that recreates **20 Telegram for Android screens** w
 React Native, using fictional users, local sample data and simulated sign-in.
 There is no backend and no connection to Telegram servers.
 
-> **Status:** Phase 6 (Channels). Screens 1–18 are built. Settings still opens a clearly labelled **temporary development route**; it is not an assignment screen.
-> Running the app currently opens a temporary **component gallery** screen.
+> **Status:** Phase 7 (Settings & Appearance). All **20 screens are implemented**; no temporary routes remain.
+> Still outstanding before submission (Phase 8): the official Telegram logo on the Welcome screen, saving state across reloads, final polish, the narrated video and the GitHub/YouTube links.
 
 ## Demo sign-in
 
@@ -56,6 +56,11 @@ If the phone cannot connect over Wi-Fi:
 npx expo start --tunnel
 ```
 
+Tunnel mode uses `@expo/ngrok`. If Expo asks to install it, allow it (Expo installs it globally, so the
+project's `package.json` does not change). During Phase 6 testing the Expo Go connection problem was
+resolved this way: the project dependencies were unchanged, and `.expo/settings.json` (git-ignored)
+shows tunnel mode was used. *(Exact steps to be confirmed by the student.)*
+
 ### Useful commands
 
 | Command | What it does |
@@ -63,7 +68,7 @@ npx expo start --tunnel
 | `npx expo start` | Start Metro and show the QR code |
 | `r` (in the Expo terminal) | Reload the app |
 | `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
-| `npm test` | Run all unit tests (191 checks) |
+| `npm test` | Run all unit tests (220 checks) |
 | `npx expo install <pkg>` | Add a package with the version that matches SDK 58 |
 
 ## Project structure
@@ -85,7 +90,7 @@ src/
     palettes.ts              Light/dark colours and 5 accent colours
     typography.ts            Font sizes and text-scale limits
     ThemeContext.tsx         ThemeProvider and useAppTheme()
-  components/                23 reusable, theme-aware components (incl. ConversationView, ChatTimeline, ContactList, ReactionPicker)
+  components/                24 reusable, theme-aware components (incl. ConversationView, ChatTimeline, ContactList, TextSizeSlider)
   utils/                     Time formatting, names/initials, IDs, member selection
   utils/phone.ts             Phone-number validation/formatting and the demo code check
   utils/files.ts             File sizes, extensions and link domains for Shared Media
@@ -98,9 +103,10 @@ src/
   screens/chat/              Screens 8–11: Private Chat, Contact Profile, Shared Media, Media Viewer
   screens/group/             Screens 12–15: Group Chat, Group Info, New Group (Select Members, Group Details)
   screens/channel/           Screens 16–18: Channel Feed, Channel Info, New Channel
+  screens/settings/          Screens 19–20: Settings, Chat Appearance
   store/timeline.ts          Message rows (date pills, bubble groups), photo order for the viewer, contact lookup
   hooks/useKeyboardVisible.ts  Keyboard open/closed (composer spacing)
-  screens/dev/               TemporaryRouteScreen (later-phase routes) and the old component gallery (not reachable)
+  screens/dev/               Phase 1 component gallery (development reference only, not reachable in the app)
 tests/store.test.ts          Unit tests for the store, selectors and helpers of every phase (npm test)
 docs/ai-usage/               AI prompt, original output and student changes
 assets/media/                Original sample photos (drawn for this project)
@@ -128,8 +134,8 @@ assets/media/                Original sample photos (drawn for this project)
 | 16 | Channel Feed | Built (Phase 6) |
 | 17 | Channel Information | Built (Phase 6) |
 | 18 | New Channel | Built (Phase 6) |
-| 19 | Settings | Planned |
-| 20 | Chat Appearance | Planned |
+| 19 | Settings | Built (Phase 7) |
+| 20 | Chat Appearance | Built (Phase 7) |
 
 ## Phase 4 at a glance
 
@@ -151,15 +157,55 @@ assets/media/                Original sample photos (drawn for this project)
 - **New Channel** (from the drawer or New Message): name (trimmed, whitespace-only refused), optional multi-line description (line breaks kept), live link preview, one channel per double tap; the new feed opens directly and Back returns to the Chat List. A second channel with the same name gets `t.me/name2`.
 - **Fix:** a channel stored its notification state twice (`notificationsOn` and `muted`) and only one was updated, so Channel Info and the Chat List 🔇 could disagree. Both now always change together.
 
-## Temporary development routes
+## Phase 7 at a glance
 
-These routes already have their final names and parameters, but open `TemporaryRouteScreen`
-(red dashed "TEMPORARY DEVELOPMENT ROUTE" card showing the route and its IDs) until they are built.
-They are **not** completed assignment screens.
+- **Settings** (drawer → Settings): Telegram-style profile header and Account rows (phone number from sign-in, @username, bio) read from the one current-user record in the store; **Chat Appearance** row with a live summary ("Light · Blue · 100%"). Rows Telegram has but this app does not implement are grouped under *Not available in this demo*, dimmed and not tappable.
+- **Chat Appearance**: text-size slider (85–130 %, 5 % steps, built with PanResponder — no new package), Light/Dark theme cards, five accent swatches, and a live preview made of the real `MessageBubble` with fictional messages (never added to the store). Every change applies instantly; there is no Save button.
+- **Contrast**: dark-theme accents and the light orange accent were tuned so white icons on accent buttons, accent text on backgrounds and the time/ticks on outgoing bubbles all reach at least 3:1 in every theme and accent (checked by the tests). Telegram's default light blue is unchanged.
+- `TemporaryRouteScreen` was removed: every route now opens its real screen.
 
-| Route | Params | Real screen | Phase |
-|---|---|---|---|
-| `Settings` | none | 19 Settings | 7 |
+## Appearance architecture
+
+```
+store.appearance { theme, accent, textScale }      ← the only copy (AppState)
+        │  SET_APPEARANCE(patch)   ← Chat Appearance controls, drawer moon/sun button
+        ▼  (reducer merges the patch; textScale is clamped to 85–130 % in 5 % steps)
+ThemeProvider (src/theme/ThemeContext.tsx)
+        │  buildPalette(theme, accent)  +  font(name) = base size × textScale
+        ▼
+useAppTheme() in every component → colors, font(), spacing(), weights
+React Navigation theme ← toNavigationTheme(theme)
+```
+
+- One provider, one state: there is no second theme or text-size state anywhere.
+- Each control sends only its own field, so changing the accent keeps the theme and text size.
+- Fixed colours on purpose: the Media Viewer is always black; the "danger" red and the online green stay semantic.
+- Not yet saved across a full app reload (Phase 8).
+
+## Assignment coverage (end of Phase 7)
+
+| # | Screen | File (`src/screens/…`) | Opened from | Status | Known limitations |
+|---|---|---|---|---|---|
+| 1 | Welcome | `auth/WelcomeScreen.tsx` | App start (signed out) | Built — **logo requirement open** | Shows an original paper-plane illustration; the official Telegram logo asset has not been added yet |
+| 2 | Phone Number | `auth/PhoneNumberScreen.tsx` | Welcome → Start Messaging | Built | Simulated; no SMS |
+| 3 | Verification Code | `auth/VerificationCodeScreen.tsx` | Phone Number → Continue | Built | Fixed demo code 12345 |
+| 4 | Chat List | `main/ChatListScreen.tsx` | After sign-in | Built | — |
+| 5 | Global Search | `main/GlobalSearchScreen.tsx` | Chat List 🔍 | Built | — |
+| 6 | Contacts | `main/ContactsScreen.tsx` | Drawer → Contacts | Built | No "add contact" |
+| 7 | New Message | `main/NewMessageScreen.tsx` | Chat List ✏️ | Built | — |
+| 8 | Private Chat | `chat/PrivateChatScreen.tsx` | Chat List, Search, Contacts, New Message | Built | Composer emoji/attach/mic icons are decorative |
+| 9 | Contact Profile | `chat/ContactProfileScreen.tsx` | Private Chat header | Built | No calls (out of scope) |
+| 10 | Shared Media | `chat/SharedMediaScreen.tsx` | Contact Profile, Group Info, Channel Info | Built | Files and links are shown, not opened |
+| 11 | Media Viewer | `chat/MediaViewerScreen.tsx` | Chat photo, Shared Media | Built | No pinch-to-zoom |
+| 12 | Group Chat | `group/GroupChatScreen.tsx` | Chat List, Search, new group | Built | — |
+| 13 | Group Information | `group/GroupInfoScreen.tsx` | Group Chat header | Built | Member rows are not tappable |
+| 14 | New Group: Select Members | `group/NewGroupMembersScreen.tsx` | Drawer / New Message → New Group | Built | — |
+| 15 | New Group: Group Details | `group/GroupDetailsScreen.tsx` | Select Members → Next | Built | Photo is a placeholder |
+| 16 | Channel Feed | `channel/ChannelFeedScreen.tsx` | Chat List, Search, new channel | Built | Subscriber counts are sample numbers |
+| 17 | Channel Information | `channel/ChannelInfoScreen.tsx` | Channel Feed header | Built | — |
+| 18 | New Channel | `channel/NewChannelScreen.tsx` | Drawer / New Message → New Channel | Built | Photo is a placeholder |
+| 19 | Settings | `settings/SettingsScreen.tsx` | Drawer → Settings | Built | Other categories are illustrative and marked "Not available in this demo" |
+| 20 | Chat Appearance | `settings/ChatAppearanceScreen.tsx` | Settings → Chat Appearance | Built | Choices are not saved across a full reload yet |
 
 Opening a chat or channel clears its unread count: the opened screen dispatches MARK_READ.
 
@@ -168,4 +214,4 @@ Opening a chat or channel clears its unread count: the opened screen dispatches 
 - All contacts, messages, groups, channels and media are fictional and stored locally.
 - The sample photos in `assets/media` were drawn for this project (no third-party images).
 - Telegram is the visual reference only; this project is not affiliated with Telegram.
-- The Welcome illustration is original (a generic paper-plane glyph and plain shapes), not the Telegram logo.
+- The Welcome screen currently shows an original paper-plane illustration. The assignment asks for the Telegram logo; it will be added from an official asset placed at `assets/brand/telegram-logo.png` (not drawn by the AI).

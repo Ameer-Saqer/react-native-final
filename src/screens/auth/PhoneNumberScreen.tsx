@@ -115,7 +115,7 @@ function makeStyles({ colors, font, weights, spacing }: AppTheme) {
     numberRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 2, marginTop: spacing(2) },
     dialCode: { fontSize: font('body'), color: colors.text, fontWeight: weights.medium, minWidth: 48 },
     divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: 12, marginHorizontal: spacing(3) },
-    input: { flex: 1, fontSize: font('body'), color: colors.text, paddingVertical: spacing(3) },
+    input: { flex: 1, minWidth: 0, fontSize: font('body'), color: colors.text, paddingVertical: spacing(3) }, // minWidth 0: may shrink in the row at 130%
     hint: { marginTop: spacing(3), fontSize: font('small'), lineHeight: font('small') * 1.4 },
   });
 }

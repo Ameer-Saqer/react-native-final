@@ -11,7 +11,8 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 3 | Chat List, Global Search, Contacts, New Message, ContactList, HeaderIconButton, chat navigation helpers, TemporaryRouteScreen, new selectors and tests; ChatHeader gained an optional ☰ icon | Unit tests (88), type-check, Android export, browser walkthrough; student's 12 manual checks on the phone | None recorded |
 | 4 | Private Chat, Contact Profile, Shared Media, Media Viewer, ChatTimeline, NotFound, useKeyboardVisible, timeline/viewer/file helpers and tests | Unit tests (121), type-check, Android export, browser walkthrough (light; dark at 130%; 60-message chat); student's manual tests on the phone | None recorded |
 | 5 | Group Chat, Group Info, New Group: Select Members, Group Details, ConversationView (Private Chat now uses it too), SelectedChips, sender avatars/names in ChatTimeline, contact selection mode, member roles, group-name helpers and tests | Unit tests (154), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 12 chips); student's 25 manual checks on the phone | None recorded |
-| 6 | Channel Feed, Channel Info, New Channel, ReactionPicker, broadcast/reaction/footer options in ConversationView and ChatTimeline, channel name/description rules, unique channel links, notification-sync fix and tests | Unit tests (191), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 7 reactions; Private/Group regression); phone test pending | None recorded |
+| 6 | Channel Feed, Channel Info, New Channel, ReactionPicker, broadcast/reaction/footer options in ConversationView and ChatTimeline, channel name/description rules, unique channel links, notification-sync fix and tests | Unit tests (191), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 7 reactions; Private/Group regression); student's manual tests on the phone | None recorded |
+| 7 | Settings, Chat Appearance, TextSizeSlider, contrast helper and accent colour tuning, removal of TemporaryRouteScreen, appearance tests (incl. contrast for every theme × accent) | Unit tests (220), type-check, Android export, browser walkthrough of all 20 screens in 4 appearance combinations; phone test pending | None recorded |
 
 ## Bugs found and fixed
 
@@ -24,6 +25,11 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 5 | Group Info cut the group description to one line | Browser screenshot review (AI) | Description shown as a wrapping text block |
 | 6 | Channel notifications stored twice (`notificationsOn`, `muted`); TOGGLE_CHANNEL_NOTIFICATIONS changed only one, so the Chat List 🔇 would not follow | Code review before Phase 6 (AI) | Reducer keeps both in step (also for TOGGLE_MUTE); tests added |
 | 6 | A new channel's header said "1 subscribers" (and a one-member group "1 members") | Browser walkthrough (AI) | Singular text for 1 |
+| 7 | Dark-theme accents (all five) and light orange were below 3:1 contrast for white icons/text on accent buttons | Contrast measurement (AI) | Accent shades tuned; tests check every theme × accent |
+| 7 | Selected-member chips on New Group were squeezed to about half their height by the contact list | Browser sweep (AI) | `flexShrink: 0` on the chips box |
+| 7 | Text-size slider moved under the finger while dragging (the preview above it changed height) | Browser walkthrough (AI) | Slider placed first with a fixed-size label, like Telegram |
+| 7 | At 130 % text, the phone-number and name fields could not shrink in their rows in the browser preview, pushing the screen sideways | Browser sweep (AI) | `minWidth: 0` on those inputs (harmless on Android) |
+| 7 | README still said the app opens the component gallery (outdated since Phase 3) | Review (AI) | Sentence replaced |
 
 The student's own changes, when made, go in the "Student edits" column and in
 [01-message-bubble/changes.md](01-message-bubble/changes.md).

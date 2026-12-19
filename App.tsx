@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import type { RootStackParamList } from './src/navigation/types';
 import { AppProvider, useAppState } from './src/store/AppStore';
 import { ThemeProvider, toNavigationTheme, useAppTheme } from './src/theme/ThemeContext';
-import TemporaryRouteScreen from './src/screens/dev/TemporaryRouteScreen';
 import ChatListScreen from './src/screens/main/ChatListScreen';
 import GlobalSearchScreen from './src/screens/main/GlobalSearchScreen';
 import ContactsScreen from './src/screens/main/ContactsScreen';
@@ -22,6 +21,8 @@ import GroupDetailsScreen from './src/screens/group/GroupDetailsScreen';
 import ChannelFeedScreen from './src/screens/channel/ChannelFeedScreen';
 import ChannelInfoScreen from './src/screens/channel/ChannelInfoScreen';
 import NewChannelScreen from './src/screens/channel/NewChannelScreen';
+import SettingsScreen from './src/screens/settings/SettingsScreen';
+import ChatAppearanceScreen from './src/screens/settings/ChatAppearanceScreen';
 import WelcomeScreen from './src/screens/auth/WelcomeScreen';
 import PhoneNumberScreen from './src/screens/auth/PhoneNumberScreen';
 import VerificationCodeScreen from './src/screens/auth/VerificationCodeScreen';
@@ -66,9 +67,9 @@ function RootNavigator() {
             <Stack.Screen name="ChannelInfo" component={ChannelInfoScreen} />
             <Stack.Screen name="NewChannel" component={NewChannelScreen} />
 
-            {/* TEMPORARY development route, replaced by the real Settings screen in Phase 7.
-                Not counted as an assignment screen. */}
-            <Stack.Screen name="Settings" component={TemporaryRouteScreen} />
+            {/* Screens 19–20 (Phase 7). All 20 screens are real; no temporary routes remain. */}
+            <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen name="ChatAppearance" component={ChatAppearanceScreen} />
           </Stack.Group>
         ) : (
           <Stack.Group>

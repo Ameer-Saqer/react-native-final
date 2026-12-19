@@ -32,6 +32,10 @@ import { selectChatSubtitle, selectGroupMembersForInfo } from '../src/store/sele
 import { createId, makeChannelLink } from '../src/utils/ids';
 import { isValidChannelName, normalizeChannelDescription, normalizeChannelName } from '../src/utils/channelText';
 import { uniqueChannelLink } from '../src/store/reducer';
+import { ACCENT_LABELS, ACCENT_NAMES, buildPalette } from '../src/theme/palettes';
+import { contrastRatio } from '../src/theme/contrast';
+import { TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '../src/theme/typography';
+import { selectCurrentUser } from '../src/store/selectors';
 import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
@@ -515,6 +519,66 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   check(selectChatPhotos(s, 'c_news').length === media.photos.length, 'viewer: channel photos open in the Media Viewer');
   check(buildTimeline(c1.messages['c_ch1'], s.currentUserId).every(i => i.kind !== 'message'), 'empty channel: only the "created" notice, no posts');
   check(selectSharedMedia(s, 'c_nope').photos.length === 0 && buildTimeline(s.messages['c_nope'] ?? [], s.currentUserId).length === 0, 'invalid channel ID: nothing to show, no crash');
+}
+
+// ---------- Phase 7: settings and appearance ----------
+{
+  const s = fresh();
+  const setA = (st: AppState, patch: Partial<AppState['appearance']>) => appReducer(st, { type: 'SET_APPEARANCE', patch });
+
+  // Profile comes from the single current-user record
+  const me = selectCurrentUser(s);
+  check(me.id === s.currentUserId && me.firstName === 'Omar' && me.username === 'omar_nasser', 'settings: name and username of the current user');
+  const signed = appReducer(s, { type: 'SIGN_IN', phoneNumber: '+972 599 765 432' });
+  check(selectCurrentUser(signed).phone === '+972 599 765 432', 'settings: shows the phone number entered at sign-in');
+  check(Object.values(signed.users).filter(u => u.id === s.currentUserId).length === 1, 'settings: only one copy of the current user');
+
+  // Theme
+  check(s.appearance.theme === 'light' && s.appearance.accent === 'blue' && s.appearance.textScale === 1, 'appearance: defaults are Light, Blue, 100%');
+  const dark = setA(s, { theme: 'dark' });
+  check(dark.appearance.theme === 'dark' && setA(dark, { theme: 'light' }).appearance.theme === 'light', 'appearance: Light and Dark selection');
+  // The drawer moon/sun button sends the same SET_APPEARANCE, so both always agree.
+  const drawerToggle = (st: AppState) => setA(st, { theme: st.appearance.theme === 'dark' ? 'light' : 'dark' });
+  check(drawerToggle(s).appearance.theme === 'dark' && drawerToggle(dark).appearance.theme === 'light', 'appearance: drawer toggle and Chat Appearance share one theme value');
+
+  // Accent
+  for (const name of ACCENT_NAMES) check(setA(s, { accent: name }).appearance.accent === name, `appearance: accent ${ACCENT_LABELS[name]} can be selected`);
+  check(ACCENT_NAMES.includes('blue') && buildPalette('light', 'blue').accent === '#3390EC', 'appearance: default Telegram blue is kept');
+
+  // Text size
+  check(setA(s, { textScale: 1.15 }).appearance.textScale === 1.15, 'text size: 115% is stored');
+  check(setA(s, { textScale: 2 }).appearance.textScale === TEXT_SCALE_MAX && setA(s, { textScale: 0.1 }).appearance.textScale === TEXT_SCALE_MIN, 'text size: limited to 85%–130%');
+  check(setA(s, { textScale: 1.03 }).appearance.textScale === 1.05 && setA(s, { textScale: 0.849 }).appearance.textScale === 0.85, 'text size: snaps to 5% steps');
+
+  // Changing one setting keeps the others
+  const custom = setA(setA(setA(s, { theme: 'dark' }), { accent: 'violet' }), { textScale: 1.2 });
+  check(custom.appearance.theme === 'dark' && custom.appearance.accent === 'violet' && custom.appearance.textScale === 1.2, 'appearance: each change keeps the other two');
+  check(setA(custom, { accent: 'green' }).appearance.theme === 'dark' && setA(custom, { accent: 'green' }).appearance.textScale === 1.2, 'appearance: accent change keeps theme and size');
+
+  // Kept while using the app (one store value; other actions never touch it)
+  let used = custom;
+  used = appReducer(used, { type: 'MARK_READ', chatId: 'c_team' });
+  used = appReducer(used, { type: 'SEND_MESSAGE', chatId: 'c_maya', messageId: 'm_p7_1', text: 'hi', createdAt: Date.now() });
+  used = appReducer(used, { type: 'TOGGLE_MUTE', chatId: 'c_maya' });
+  check(used.appearance === custom.appearance, 'appearance: unchanged by other actions (kept when navigating)');
+  check(setA(s, {}) !== undefined && setA(s, {}).appearance.textScale === 1, 'appearance: an empty change keeps everything');
+
+  // Readable contrast for every theme × accent (at least 3:1, WCAG minimum for UI elements)
+  for (const mode of ['light', 'dark'] as const) {
+    for (const name of ACCENT_NAMES) {
+      const p = buildPalette(mode, name);
+      const pairs: [string, string, string][] = [
+        ['icon/text on accent (FAB, badges, buttons)', p.textOnAccent, p.accent],
+        ['accent on surface (links, switches, tabs)', p.accent, p.surface],
+        ['header text on header', p.headerText, p.header],
+        ['time/ticks on outgoing bubble', p.bubbleOutMeta, p.bubbleOut],
+        ['text on outgoing bubble', p.bubbleOutText, p.bubbleOut],
+        ['text on incoming bubble', p.bubbleInText, p.bubbleIn],
+      ];
+      const weak = pairs.filter(([, a, b]) => contrastRatio(a, b) < 3).map(([label]) => label);
+      check(weak.length === 0, `contrast: ${mode} ${name} ≥ 3:1${weak.length ? ' (failing: ' + weak.join(', ') + ')' : ''}`);
+    }
+  }
 }
 
 console.log(`\n${passed} checks passed`);

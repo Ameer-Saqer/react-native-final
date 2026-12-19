@@ -39,7 +39,8 @@ export default function SelectedChips({ users, onRemove }: SelectedChipsProps) {
 }
 
 const styles = StyleSheet.create({
-  box: { maxHeight: 132, flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+  // flexShrink 0: the contact list below must not squeeze the chips (Phase 7 fix); maxHeight still scrolls.
+  box: { maxHeight: 132, flexGrow: 0, flexShrink: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, paddingRight: 8, maxWidth: 180 },
   name: { marginLeft: 6, flexShrink: 1 },

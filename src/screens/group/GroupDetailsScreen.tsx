@@ -119,7 +119,7 @@ function makeStyles({ colors, font, spacing }: AppTheme) {
     flex: { flex: 1 },
     nameRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing(4), paddingVertical: spacing(4), backgroundColor: colors.surface },
     photo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-    input: { flex: 1, marginLeft: spacing(4), fontSize: font('body'), color: colors.text, borderBottomWidth: 2, paddingVertical: spacing(2) },
+    input: { flex: 1, minWidth: 0, marginLeft: spacing(4), fontSize: font('body'), color: colors.text, borderBottomWidth: 2, paddingVertical: spacing(2) }, // minWidth 0: may shrink at 130%
     error: { color: colors.danger, fontSize: font('small'), paddingHorizontal: spacing(4), marginTop: -spacing(2), marginBottom: spacing(2), marginLeft: 64 + spacing(4) },
   });
 }

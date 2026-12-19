@@ -108,7 +108,7 @@ function makeStyles({ colors, font, spacing }: AppTheme) {
     card: { backgroundColor: colors.surface, paddingBottom: spacing(4) },
     nameRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing(4), paddingTop: spacing(4) },
     photo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-    input: { flex: 1, marginLeft: spacing(4), fontSize: font('body'), color: colors.text, borderBottomWidth: 2, paddingVertical: spacing(2) },
+    input: { flex: 1, minWidth: 0, marginLeft: spacing(4), fontSize: font('body'), color: colors.text, borderBottomWidth: 2, paddingVertical: spacing(2) }, // minWidth 0: may shrink at 130%
     error: { color: colors.danger, fontSize: font('small'), marginTop: spacing(1), marginLeft: spacing(4) + 64 + spacing(4) },
     description: {
       marginHorizontal: spacing(4),

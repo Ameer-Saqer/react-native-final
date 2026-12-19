@@ -32,9 +32,9 @@ export type RootStackParamList = {
   ChannelInfo: { chatId: string };
   NewChannel: undefined;
 
-  // Built in later phases. Until then they open TemporaryRouteScreen, which is clearly labelled
-  // and NOT counted as an assignment screen. The params are already the final ones.
-  Settings: undefined; // screen 19, Phase 7
+  // Phase 7: screens 19–20
+  Settings: undefined;
+  ChatAppearance: undefined;
 };
 
 declare global {
