@@ -10,7 +10,8 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 2 | Welcome, Phone Number, Verification Code, AuthLayout, PrimaryButton, phone helpers and tests; Palestine +972 added on request | Unit tests, browser walkthrough; student's 12 manual checks on the phone | None recorded |
 | 3 | Chat List, Global Search, Contacts, New Message, ContactList, HeaderIconButton, chat navigation helpers, TemporaryRouteScreen, new selectors and tests; ChatHeader gained an optional ☰ icon | Unit tests (88), type-check, Android export, browser walkthrough; student's 12 manual checks on the phone | None recorded |
 | 4 | Private Chat, Contact Profile, Shared Media, Media Viewer, ChatTimeline, NotFound, useKeyboardVisible, timeline/viewer/file helpers and tests | Unit tests (121), type-check, Android export, browser walkthrough (light; dark at 130%; 60-message chat); student's manual tests on the phone | None recorded |
-| 5 | Group Chat, Group Info, New Group: Select Members, Group Details, ConversationView (Private Chat now uses it too), SelectedChips, sender avatars/names in ChatTimeline, contact selection mode, member roles, group-name helpers and tests | Unit tests (154), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 12 chips); phone test pending | None recorded |
+| 5 | Group Chat, Group Info, New Group: Select Members, Group Details, ConversationView (Private Chat now uses it too), SelectedChips, sender avatars/names in ChatTimeline, contact selection mode, member roles, group-name helpers and tests | Unit tests (154), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 12 chips); student's 25 manual checks on the phone | None recorded |
+| 6 | Channel Feed, Channel Info, New Channel, ReactionPicker, broadcast/reaction/footer options in ConversationView and ChatTimeline, channel name/description rules, unique channel links, notification-sync fix and tests | Unit tests (191), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 7 reactions; Private/Group regression); phone test pending | None recorded |
 
 ## Bugs found and fixed
 
@@ -21,6 +22,8 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 1 | Floating pencil button had an odd shape | Student, on the phone | Rebuilt as two layers (shadow layer + clipped ripple) |
 | 1 | Floating button and composer too close to the system navigation bar | Student, on the phone | Safe-area insets added |
 | 5 | Group Info cut the group description to one line | Browser screenshot review (AI) | Description shown as a wrapping text block |
+| 6 | Channel notifications stored twice (`notificationsOn`, `muted`); TOGGLE_CHANNEL_NOTIFICATIONS changed only one, so the Chat List 🔇 would not follow | Code review before Phase 6 (AI) | Reducer keeps both in step (also for TOGGLE_MUTE); tests added |
+| 6 | A new channel's header said "1 subscribers" (and a one-member group "1 members") | Browser walkthrough (AI) | Singular text for 1 |
 
 The student's own changes, when made, go in the "Student edits" column and in
 [01-message-bubble/changes.md](01-message-bubble/changes.md).

@@ -27,10 +27,13 @@ export type RootStackParamList = {
   NewGroupMembers: { draftName?: string } | undefined; // draftName: name typed on Group Details, kept on Back
   GroupDetails: { memberIds: string[]; draftName?: string };
 
+  // Phase 6: screens 16–18
+  ChannelFeed: ChatRouteParams;
+  ChannelInfo: { chatId: string };
+  NewChannel: undefined;
+
   // Built in later phases. Until then they open TemporaryRouteScreen, which is clearly labelled
   // and NOT counted as an assignment screen. The params are already the final ones.
-  ChannelFeed: ChatRouteParams; // screen 16, Phase 6
-  NewChannel: undefined; // screen 18, Phase 6
   Settings: undefined; // screen 19, Phase 7
 };
 

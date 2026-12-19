@@ -21,6 +21,12 @@ interface ChatTimelineProps {
    * of a run and the avatar beside the last one (Telegram layout); name and avatar share a colour.
    */
   sender?: (senderId: ID) => SenderInfo | undefined;
+  /** Channels: every post is a left-side broadcast bubble with views (no ticks, no "mine" side). */
+  broadcast?: boolean;
+  /** Channels: tapping a reaction chip toggles my reaction. */
+  onReactionPress?: (messageId: ID, emoji: string) => void;
+  /** Channels: long press opens the reaction picker. */
+  onLongPressMessage?: (messageId: ID) => void;
 }
 
 export interface SenderInfo {
@@ -35,7 +41,17 @@ const SENDER_AVATAR = 34;
  * The FlatList is inverted (newest at the bottom, like every chat app): it opens at the
  * latest message without measuring, and offset 0 is always "the newest message".
  */
-export default function ChatTimeline({ items, listRef, targetMessageId, highlightMessageId, onImagePress, sender }: ChatTimelineProps) {
+export default function ChatTimeline({
+  items,
+  listRef,
+  targetMessageId,
+  highlightMessageId,
+  onImagePress,
+  sender,
+  broadcast = false,
+  onReactionPress,
+  onLongPressMessage,
+}: ChatTimelineProps) {
   const { colors, spacing } = useAppTheme();
   const data = useMemo(() => [...items].reverse(), [items]);
 
@@ -69,25 +85,29 @@ export default function ChatTimeline({ items, listRef, targetMessageId, highligh
         if (item.kind === 'service') return <DateSeparator label={item.message.text ?? ''} />;
         const m = item.message;
         const highlighted = m.id === highlightMessageId;
-        const info = !item.isOutgoing && sender ? sender(m.senderId) : undefined;
+        // In a channel even the owner's posts are channel posts on the left (as in Telegram).
+        const isOutgoing = broadcast ? false : item.isOutgoing;
+        const info = !isOutgoing && sender ? sender(m.senderId) : undefined;
         const bubble = (
           <MessageBubble
-            isOutgoing={item.isOutgoing}
+            isOutgoing={isOutgoing}
             time={formatClock(m.createdAt)}
             text={m.text}
             imageKey={m.imageKey}
-            status={item.isOutgoing ? m.status : undefined}
+            status={isOutgoing ? m.status : undefined}
             senderName={info && item.isFirstInGroup ? info.name : undefined}
             senderSeed={m.senderId}
             views={m.views}
             reactions={m.reactions}
-            isLastInGroup={item.isLastInGroup}
+            isLastInGroup={broadcast ? true : item.isLastInGroup}
             onImagePress={m.kind === 'image' && onImagePress ? () => onImagePress(m.id) : undefined}
+            onReactionPress={onReactionPress ? emoji => onReactionPress(m.id, emoji) : undefined}
+            onLongPress={onLongPressMessage ? () => onLongPressMessage(m.id) : undefined}
           />
         );
         return (
           <View style={[styles.row, highlighted && { backgroundColor: colors.accent + '33' }]}>
-            {sender && !item.isOutgoing ? (
+            {sender && !isOutgoing ? (
               // Group layout: avatar column on the left, shown once per run of messages.
               <View style={styles.withAvatar}>
                 <View style={styles.avatarSlot}>

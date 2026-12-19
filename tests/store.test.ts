@@ -29,7 +29,9 @@ import { buildTimeline, clampIndex, findTimelineIndex, selectChatPhotos, selectP
 import { fileExtension, formatFileSize, linkDomain } from '../src/utils/files';
 import { isValidGroupName, normalizeGroupName } from '../src/utils/groupName';
 import { selectChatSubtitle, selectGroupMembersForInfo } from '../src/store/selectors';
-import { createId } from '../src/utils/ids';
+import { createId, makeChannelLink } from '../src/utils/ids';
+import { isValidChannelName, normalizeChannelDescription, normalizeChannelName } from '../src/utils/channelText';
+import { uniqueChannelLink } from '../src/store/reducer';
 import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
@@ -430,6 +432,89 @@ const fresh = (): AppState => deepFreeze(createInitialState());
   check(teamInfo[0].user.id === 'u_yousef' && teamInfo[0].role === 'owner', 'group info: sample group owner is listed first');
   check(teamInfo.length === (s.chats['c_team'].type === 'group' ? s.chats['c_team'].memberIds.length : -1), 'group info: every member is listed');
   check(selectGroupMembersForInfo(s, 'c_maya').length === 0 && selectGroupMembersForInfo(s, 'nope').length === 0, 'group info: invalid group IDs give no members');
+}
+
+// ---------- Phase 6: channels ----------
+{
+  const s = fresh();
+  const later = Date.now() + 180_000;
+  const news = s.chats['c_news'];
+
+  // Posts and subscribers
+  const posts = s.messages['c_news'];
+  check(posts.length > 0 && posts.every(p => p.chatId === 'c_news' && p.senderId === 'u_yousef'), 'channel: feed has only this channel\'s posts');
+  check(posts.some(p => p.kind === 'image' && p.text) && posts.some(p => p.kind === 'text'), 'channel: text posts and image posts with captions');
+  check(posts.filter(p => p.kind !== 'service').every(p => typeof p.views === 'number'), 'channel: every post has a view count');
+  check(news.type === 'channel' && selectChatSubtitle(s, news) === '1,284 subscribers', 'channel: subscriber count in the header');
+  check(buildTimeline(posts, s.currentUserId).filter(i => i.kind === 'date').length >= 2, 'channel: posts get date separators');
+
+  // Reactions
+  const post = posts.find(p => (p.reactions ?? []).length > 0)!;
+  const r0 = post.reactions!.find(r => !r.mine)!;
+  const react = (st: AppState, emoji: string) => appReducer(st, { type: 'TOGGLE_REACTION', chatId: 'c_news', messageId: post.id, emoji });
+  const reactionsOf = (st: AppState) => st.messages['c_news'].find(m => m.id === post.id)!.reactions ?? [];
+  const added = react(s, r0.emoji);
+  check(reactionsOf(added).find(r => r.emoji === r0.emoji)?.count === r0.count + 1 && reactionsOf(added).find(r => r.emoji === r0.emoji)?.mine === true,
+    'reaction: tapping adds mine and the count goes up by one');
+  const removed = react(added, r0.emoji);
+  check(reactionsOf(removed).find(r => r.emoji === r0.emoji)?.count === r0.count && !reactionsOf(removed).some(r => r.mine),
+    'reaction: tapping again removes mine and the count goes back');
+  check(reactionsOf(react(react(s, '🎉'), '🎉')).every(r => r.count > 0), 'reaction: counts never reach zero or below (empty chips disappear)');
+  const twice = react(react(s, r0.emoji), '😮');
+  check(reactionsOf(twice).filter(r => r.mine).length === 1 && reactionsOf(twice).find(r => r.mine)?.emoji === '😮', 'reaction: I have at most one reaction per post');
+  check(reactionsOf(twice).reduce((n, r) => n + r.count, 0) === (post.reactions ?? []).reduce((n, r) => n + r.count, 0) + 1, 'reaction: switching emoji does not add a second vote');
+  check(react(s, '👍') !== s && appReducer(s, { type: 'TOGGLE_REACTION', chatId: 'c_news', messageId: 'm_missing', emoji: '👍' }) === s, 'reaction: unknown post is ignored');
+  // Stored on the message itself, so leaving and reopening the channel shows the same state.
+  check(reactionsOf(added) === added.messages['c_news'].find(m => m.id === post.id)!.reactions, 'reaction: kept in the store (survives navigation)');
+
+  // Notifications = muted (bug fixed in Phase 6)
+  const off = appReducer(s, { type: 'TOGGLE_CHANNEL_NOTIFICATIONS', chatId: 'c_news' });
+  check(off.chats['c_news'].type === 'channel' && !off.chats['c_news'].notificationsOn && off.chats['c_news'].muted && selectChatRow(off, off.chats['c_news']).muted,
+    'notifications: off in Channel Info = 🔇 in the Chat List');
+  const on = appReducer(off, { type: 'TOGGLE_CHANNEL_NOTIFICATIONS', chatId: 'c_news' });
+  check(on.chats['c_news'].type === 'channel' && on.chats['c_news'].notificationsOn && !on.chats['c_news'].muted, 'notifications: on again = not muted');
+  const viaMute = appReducer(s, { type: 'TOGGLE_MUTE', chatId: 'c_news' });
+  check(viaMute.chats['c_news'].type === 'channel' && viaMute.chats['c_news'].muted && !viaMute.chats['c_news'].notificationsOn, 'notifications: TOGGLE_MUTE on a channel keeps both flags in step');
+
+  // New Channel form rules
+  check(!isValidChannelName('') && !isValidChannelName('   \n ') && isValidChannelName(' Dev  Diary '), 'new channel: empty/whitespace name is invalid');
+  check(normalizeChannelName('  Dev   Diary  ') === 'Dev Diary', 'new channel: name is trimmed and collapsed');
+  check(normalizeChannelDescription('  Line one  \nLine two\n\n\n\nLine three  ') === 'Line one\nLine two\n\nLine three', 'new channel: description keeps its line breaks (extra blank lines collapsed)');
+  check(normalizeChannelDescription('   ') === '', 'new channel: empty description is allowed');
+
+  // Creating a channel
+  const make = (st: AppState, id: string, title: string, description: string) =>
+    appReducer(st, { type: 'CREATE_CHANNEL', chatId: id, title, description, link: makeChannelLink(title), createdAt: later, serviceMessageId: `${id}_svc` });
+  const desc = normalizeChannelDescription('Daily notes\n\nfrom class');
+  const c1 = make(s, 'c_ch1', normalizeChannelName(' Dev   Diary '), desc);
+  const ch = c1.chats['c_ch1'];
+  check(ch?.type === 'channel' && ch.title === 'Dev Diary' && ch.description === 'Daily notes\n\nfrom class', 'create: name trimmed, description with line breaks kept');
+  check(ch?.type === 'channel' && ch.ownerId === s.currentUserId && ch.subscriberCount === 1 && ch.notificationsOn && !ch.muted, 'create: I am the owner and first subscriber, notifications on');
+  check(ch?.type === 'channel' && ch.link === 't.me/devdiary', 'create: fictional public link from the name');
+  check(ch !== undefined && selectChatSubtitle(c1, ch) === '1 subscriber', 'create: header says "1 subscriber" (singular)');
+  const c2 = make(c1, 'c_ch2', 'Dev Diary', '');
+  check(c2.chats['c_ch2']?.type === 'channel' && (c2.chats['c_ch2'] as { link: string }).link === 't.me/devdiary2' && uniqueChannelLink(c2, 't.me/devdiary') === 't.me/devdiary3',
+    'create: a second channel with the same name gets its own link');
+  check(make(c1, 'c_ch1', 'Again', '') === c1, 'create: the same channel ID cannot be created twice (double tap)');
+  check(make(s, 'c_bad', '   ', '') === s, 'create: whitespace name is refused');
+  check(new Set(Array.from({ length: 50 }, () => createId('c'))).size === 50, 'create: generated channel IDs are unique');
+  const list = selectChatList(c1);
+  check(list[list.findIndex(c => !c.pinned)].id === 'c_ch1', 'create: new channel appears at the top of the unpinned chats');
+  check(selectChatRow(c1, c1.chats['c_ch1']).chatType === 'channel' && selectChatRow(c1, c1.chats['c_ch1']).senderPrefix === undefined, 'create: Chat List row is a channel row');
+  const ownerPost = appReducer(c1, { type: 'SEND_MESSAGE', chatId: 'c_ch1', messageId: 'm_p6_1', text: 'Hello subscribers', createdAt: later + 1 });
+  const lastPost = ownerPost.messages['c_ch1'][ownerPost.messages['c_ch1'].length - 1];
+  check(lastPost.text === 'Hello subscribers' && lastPost.views === 1 && Array.isArray(lastPost.reactions), 'create: the owner can post (with views and reactions)');
+  check(appReducer(s, { type: 'SEND_MESSAGE', chatId: 'c_news', messageId: 'm_p6_2', text: 'Hi', createdAt: later }) === s, 'subscriber: cannot post in someone else\'s channel');
+
+  // Shared media, search, invalid IDs, empty channels
+  const media = selectSharedMedia(s, 'c_news');
+  check(media.photos.length >= 1 && media.photos.every(p => p.chatId === 'c_news'), 'channel media: only this channel\'s photos');
+  check(selectSharedMedia(c1, 'c_ch1').photos.length === 0, 'channel media: a new channel has none');
+  const hit = searchAll(s, 'reusable components').messages.find(m => m.chatId === 'c_news');
+  check(hit !== undefined && findTimelineIndex(buildTimeline(posts, s.currentUserId), hit.id) >= 0, 'search: a channel post is found and located in the feed');
+  check(selectChatPhotos(s, 'c_news').length === media.photos.length, 'viewer: channel photos open in the Media Viewer');
+  check(buildTimeline(c1.messages['c_ch1'], s.currentUserId).every(i => i.kind !== 'message'), 'empty channel: only the "created" notice, no posts');
+  check(selectSharedMedia(s, 'c_nope').photos.length === 0 && buildTimeline(s.messages['c_nope'] ?? [], s.currentUserId).length === 0, 'invalid channel ID: nothing to show, no crash');
 }
 
 console.log(`\n${passed} checks passed`);

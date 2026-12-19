@@ -4,7 +4,7 @@ A university course project that recreates **20 Telegram for Android screens** w
 React Native, using fictional users, local sample data and simulated sign-in.
 There is no backend and no connection to Telegram servers.
 
-> **Status:** Phase 5 (Groups). Screens 1–15 are built. Channel Feed, New Channel and Settings still open clearly labelled **temporary development routes**; those routes are not assignment screens.
+> **Status:** Phase 6 (Channels). Screens 1–18 are built. Settings still opens a clearly labelled **temporary development route**; it is not an assignment screen.
 > Running the app currently opens a temporary **component gallery** screen.
 
 ## Demo sign-in
@@ -63,7 +63,7 @@ npx expo start --tunnel
 | `npx expo start` | Start Metro and show the QR code |
 | `r` (in the Expo terminal) | Reload the app |
 | `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
-| `npm test` | Run all unit tests (154 checks) |
+| `npm test` | Run all unit tests (191 checks) |
 | `npx expo install <pkg>` | Add a package with the version that matches SDK 58 |
 
 ## Project structure
@@ -85,17 +85,19 @@ src/
     palettes.ts              Light/dark colours and 5 accent colours
     typography.ts            Font sizes and text-scale limits
     ThemeContext.tsx         ThemeProvider and useAppTheme()
-  components/                22 reusable, theme-aware components (incl. ConversationView, ChatTimeline, ContactList, SelectedChips)
+  components/                23 reusable, theme-aware components (incl. ConversationView, ChatTimeline, ContactList, ReactionPicker)
   utils/                     Time formatting, names/initials, IDs, member selection
   utils/phone.ts             Phone-number validation/formatting and the demo code check
   utils/files.ts             File sizes, extensions and link domains for Shared Media
   utils/groupName.ts         Group-name trimming and validation
+  utils/channelText.ts       Channel name and description rules
   navigation/types.ts        Typed route list (RootStackParamList)
   screens/auth/              Screens 1–3: Welcome, Phone Number, Verification Code (+ shared AuthLayout)
   navigation/chatRoutes.ts   Opening chats by type; resolving or creating a private chat (no duplicates)
   screens/main/              Screens 4–7: Chat List, Global Search, Contacts, New Message
   screens/chat/              Screens 8–11: Private Chat, Contact Profile, Shared Media, Media Viewer
   screens/group/             Screens 12–15: Group Chat, Group Info, New Group (Select Members, Group Details)
+  screens/channel/           Screens 16–18: Channel Feed, Channel Info, New Channel
   store/timeline.ts          Message rows (date pills, bubble groups), photo order for the viewer, contact lookup
   hooks/useKeyboardVisible.ts  Keyboard open/closed (composer spacing)
   screens/dev/               TemporaryRouteScreen (later-phase routes) and the old component gallery (not reachable)
@@ -123,9 +125,9 @@ assets/media/                Original sample photos (drawn for this project)
 | 13 | Group Information | Built (Phase 5) |
 | 14 | New Group: Select Members | Built (Phase 5) |
 | 15 | New Group: Group Details | Built (Phase 5) |
-| 16 | Channel Feed | Planned |
-| 17 | Channel Information | Planned |
-| 18 | New Channel | Planned |
+| 16 | Channel Feed | Built (Phase 6) |
+| 17 | Channel Information | Built (Phase 6) |
+| 18 | New Channel | Built (Phase 6) |
 | 19 | Settings | Planned |
 | 20 | Chat Appearance | Planned |
 
@@ -142,6 +144,13 @@ assets/media/                Original sample photos (drawn for this project)
 - **Group Info** shows the description, member count, every member with status and an **owner** / **admin** label, the Notifications switch (same `muted` flag as the Chat List) and Shared Media for this group.
 - **New Group** (from the drawer or New Message): pick members with check marks and removable chips (search never changes the selection; Next stays disabled until one is picked), then name the group. The name is trimmed, whitespace-only names are refused, Create works once even on a double tap, and the new group opens directly. Back then returns to the Chat List.
 
+## Phase 6 at a glance
+
+- **Channel Feed** uses the same `ConversationView`/`ChatTimeline` in *broadcast* mode: every post is a left-side channel post with an 👁 view count, timestamps and date pills. Tap a reaction chip to add or remove your reaction (TOGGLE_REACTION), or long-press a post for a quick-reaction picker. You can have one reaction per post, counts never go below one, and reactions are stored on the message so they survive navigation. Subscribers get Telegram's **Mute / Unmute** bar instead of a composer; the owner of a channel created in the app can post.
+- **Channel Info** shows the photo, name, full description (with its line breaks), subscriber count, the fictional `t.me/…` link, the Notifications switch and this channel's Shared Media.
+- **New Channel** (from the drawer or New Message): name (trimmed, whitespace-only refused), optional multi-line description (line breaks kept), live link preview, one channel per double tap; the new feed opens directly and Back returns to the Chat List. A second channel with the same name gets `t.me/name2`.
+- **Fix:** a channel stored its notification state twice (`notificationsOn` and `muted`) and only one was updated, so Channel Info and the Chat List 🔇 could disagree. Both now always change together.
+
 ## Temporary development routes
 
 These routes already have their final names and parameters, but open `TemporaryRouteScreen`
@@ -150,11 +159,9 @@ They are **not** completed assignment screens.
 
 | Route | Params | Real screen | Phase |
 |---|---|---|---|
-| `ChannelFeed` | `{ chatId, messageId? }` | 16 Channel Feed | 6 |
-| `NewChannel` | none | 18 New Channel | 6 |
 | `Settings` | none | 19 Settings | 7 |
 
-Opening a chat clears its unread count: the opened screen (Private Chat, Group Chat, or the temporary route for channels) dispatches MARK_READ.
+Opening a chat or channel clears its unread count: the opened screen dispatches MARK_READ.
 
 ## Notes
 

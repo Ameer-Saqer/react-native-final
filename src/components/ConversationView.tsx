@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 import type { ID } from '../types/models';
 import { useAppDispatch, useAppState } from '../store/AppStore';
@@ -18,6 +18,13 @@ interface ConversationViewProps {
   onImagePress: (messageId: ID) => void;
   /** Groups: name and avatar of other people's messages. */
   sender?: (senderId: ID) => SenderInfo | undefined;
+  /** Channels: broadcast layout, reaction taps and long-press picker (see ChatTimeline). */
+  broadcast?: boolean;
+  onReactionPress?: (messageId: ID, emoji: string) => void;
+  onLongPressMessage?: (messageId: ID) => void;
+  /** Replaces the composer (channel subscribers get a Mute/Unmute bar instead). */
+  footer?: ReactNode;
+  composerPlaceholder?: string;
 }
 
 const HIGHLIGHT_MS = 2500;
@@ -27,7 +34,19 @@ const HIGHLIGHT_MS = 2500;
  * Shared by Private Chat and Group Chat (and the Channel Feed in Phase 6), so sending,
  * marking as read, jumping to a search result and keyboard handling exist only once.
  */
-export default function ConversationView({ chatId, messageId, emptyTitle, emptyText, onImagePress, sender }: ConversationViewProps) {
+export default function ConversationView({
+  chatId,
+  messageId,
+  emptyTitle,
+  emptyText,
+  onImagePress,
+  sender,
+  broadcast,
+  onReactionPress,
+  onLongPressMessage,
+  footer,
+  composerPlaceholder,
+}: ConversationViewProps) {
   const state = useAppState();
   const dispatch = useAppDispatch();
   const { colors, font, spacing } = useAppTheme();
@@ -72,6 +91,9 @@ export default function ConversationView({ chatId, messageId, emptyTitle, emptyT
           highlightMessageId={highlightId}
           onImagePress={onImagePress}
           sender={sender}
+          broadcast={broadcast}
+          onReactionPress={onReactionPress}
+          onLongPressMessage={onLongPressMessage}
         />
       ) : (
         <View style={styles.emptyWrap}>
@@ -82,7 +104,9 @@ export default function ConversationView({ chatId, messageId, emptyTitle, emptyT
         </View>
       )}
       {/* While the keyboard is open it already covers the navigation bar: no extra bottom gap. */}
-      <Composer value={draft} onChangeText={setDraft} onSend={send} avoidBottomInset={!keyboardVisible} />
+      {footer ?? (
+        <Composer value={draft} onChangeText={setDraft} onSend={send} avoidBottomInset={!keyboardVisible} placeholder={composerPlaceholder} />
+      )}
     </KeyboardAvoidingView>
   );
 }

@@ -19,6 +19,9 @@ import GroupChatScreen from './src/screens/group/GroupChatScreen';
 import GroupInfoScreen from './src/screens/group/GroupInfoScreen';
 import NewGroupMembersScreen from './src/screens/group/NewGroupMembersScreen';
 import GroupDetailsScreen from './src/screens/group/GroupDetailsScreen';
+import ChannelFeedScreen from './src/screens/channel/ChannelFeedScreen';
+import ChannelInfoScreen from './src/screens/channel/ChannelInfoScreen';
+import NewChannelScreen from './src/screens/channel/NewChannelScreen';
 import WelcomeScreen from './src/screens/auth/WelcomeScreen';
 import PhoneNumberScreen from './src/screens/auth/PhoneNumberScreen';
 import VerificationCodeScreen from './src/screens/auth/VerificationCodeScreen';
@@ -58,10 +61,13 @@ function RootNavigator() {
             <Stack.Screen name="NewGroupMembers" component={NewGroupMembersScreen} />
             <Stack.Screen name="GroupDetails" component={GroupDetailsScreen} />
 
-            {/* TEMPORARY development routes, replaced by the real screens in Phases 6–7.
-                Not counted as assignment screens. */}
-            <Stack.Screen name="ChannelFeed" component={TemporaryRouteScreen} />
-            <Stack.Screen name="NewChannel" component={TemporaryRouteScreen} />
+            {/* Screens 16–18 (Phase 6). */}
+            <Stack.Screen name="ChannelFeed" component={ChannelFeedScreen} />
+            <Stack.Screen name="ChannelInfo" component={ChannelInfoScreen} />
+            <Stack.Screen name="NewChannel" component={NewChannelScreen} />
+
+            {/* TEMPORARY development route, replaced by the real Settings screen in Phase 7.
+                Not counted as an assignment screen. */}
             <Stack.Screen name="Settings" component={TemporaryRouteScreen} />
           </Stack.Group>
         ) : (

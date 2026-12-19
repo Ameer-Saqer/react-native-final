@@ -30,6 +30,15 @@ export function toggleReaction(reactions: Reaction[], emoji: string): Reaction[]
   return [...withoutMine, { emoji, count: 1, mine: true }];
 }
 
+/** "t.me/devdiary", or "t.me/devdiary2", "t.me/devdiary3"… when another channel already uses it. */
+export function uniqueChannelLink(state: AppState, link: string): string {
+  const taken = new Set(Object.values(state.chats).flatMap(c => (c.type === 'channel' ? [c.link] : [])));
+  if (!taken.has(link)) return link;
+  let n = 2;
+  while (taken.has(`${link}${n}`)) n += 1;
+  return `${link}${n}`;
+}
+
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'SIGN_IN': {
@@ -68,7 +77,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case 'TOGGLE_MUTE':
-      return updateChat(state, action.chatId, c => ({ ...c, muted: !c.muted }));
+      // Channels keep notificationsOn equal to !muted, so Channel Info and the Chat List agree.
+      return updateChat(state, action.chatId, c =>
+        c.type === 'channel' ? { ...c, muted: !c.muted, notificationsOn: c.muted } : { ...c, muted: !c.muted },
+      );
 
     case 'START_PRIVATE_CHAT': {
       if (!state.users[action.userId] || action.userId === state.currentUserId) return state;
@@ -122,8 +134,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         id: action.chatId,
         type: 'channel',
         title,
-        description: action.description.trim(),
-        link: action.link,
+        description: action.description.trim(), // inner line breaks are kept
+        link: uniqueChannelLink(state, action.link),
         subscriberCount: 1,
         notificationsOn: true,
         ownerId: state.currentUserId,
@@ -144,8 +156,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case 'TOGGLE_CHANNEL_NOTIFICATIONS':
+      // One switch, two views of it: notifications off = muted (🔇 in the Chat List).
+      // (Before Phase 6 only notificationsOn changed, so the Chat List did not follow.)
       return updateChat(state, action.chatId, c =>
-        c.type === 'channel' ? { ...c, notificationsOn: !c.notificationsOn } : c,
+        c.type === 'channel' ? { ...c, notificationsOn: !c.notificationsOn, muted: c.notificationsOn } : c,
       );
 
     case 'TOGGLE_REACTION': {

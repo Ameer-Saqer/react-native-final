@@ -40,10 +40,12 @@ export function selectChatSubtitle(state: AppState, chat: Chat, now: number = Da
   }
   if (chat.type === 'group') {
     const online = chat.memberIds.filter(id => state.users[id]?.status === 'online').length;
-    const members = `${chat.memberIds.length} members`;
+    const n = chat.memberIds.length;
+    const members = `${n} ${n === 1 ? 'member' : 'members'}`;
     return online > 0 ? `${members}, ${online} online` : members;
   }
-  return `${chat.subscriberCount.toLocaleString('en-US')} subscribers`;
+  const subs = chat.subscriberCount;
+  return `${subs.toLocaleString('en-US')} ${subs === 1 ? 'subscriber' : 'subscribers'}`; // "1 subscriber" for a new channel
 }
 
 /** Chat list order: pinned chats first, then by latest activity (newest first). */

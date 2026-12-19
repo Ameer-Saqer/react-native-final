@@ -13,11 +13,9 @@ import { messagePreviewText, selectChatRow, selectChatSubtitle } from '../../sto
 import { useAppTheme } from '../../theme/ThemeContext';
 import ChatHeader from '../../components/ChatHeader';
 
-export type TemporaryRouteName = 'ChannelFeed' | 'NewChannel' | 'Settings';
+export type TemporaryRouteName = 'Settings';
 
 const PLANNED: Record<TemporaryRouteName, { screen: string; phase: string }> = {
-  ChannelFeed: { screen: 'Screen 16 · Channel Feed', phase: 'Phase 6' },
-  NewChannel: { screen: 'Screen 18 · New Channel', phase: 'Phase 6' },
   Settings: { screen: 'Screen 19 · Settings', phase: 'Phase 7' },
 };
 
