@@ -12,7 +12,8 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 4 | Private Chat, Contact Profile, Shared Media, Media Viewer, ChatTimeline, NotFound, useKeyboardVisible, timeline/viewer/file helpers and tests | Unit tests (121), type-check, Android export, browser walkthrough (light; dark at 130%; 60-message chat); student's manual tests on the phone | None recorded |
 | 5 | Group Chat, Group Info, New Group: Select Members, Group Details, ConversationView (Private Chat now uses it too), SelectedChips, sender avatars/names in ChatTimeline, contact selection mode, member roles, group-name helpers and tests | Unit tests (154), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 12 chips); student's 25 manual checks on the phone | None recorded |
 | 6 | Channel Feed, Channel Info, New Channel, ReactionPicker, broadcast/reaction/footer options in ConversationView and ChatTimeline, channel name/description rules, unique channel links, notification-sync fix and tests | Unit tests (191), type-check, Android export, browser walkthrough (light; dark at 130% with long names and 7 reactions; Private/Group regression); student's manual tests on the phone | None recorded |
-| 7 | Settings, Chat Appearance, TextSizeSlider, contrast helper and accent colour tuning, removal of TemporaryRouteScreen, appearance tests (incl. contrast for every theme × accent) | Unit tests (220), type-check, Android export, browser walkthrough of all 20 screens in 4 appearance combinations; phone test pending | None recorded |
+| 7 | Settings, Chat Appearance, TextSizeSlider, contrast helper and accent colour tuning, removal of TemporaryRouteScreen, appearance tests (incl. contrast for every theme × accent) | Unit tests (220), type-check, Android export, browser walkthrough of all 20 screens in 4 appearance combinations; student's manual tests on the phone | None recorded |
+| 8A | Local persistence (persistence.ts, storage.ts, HYDRATE/RESET_DEMO, loading gate), Reset Demo Data with ConfirmDialog, "unofficial educational prototype" labels, text-contrast pass (accentText/accentStrong, readable greys and date pills), removal of the unused component gallery, .gitignore additions, final README, persistence and contrast tests | Unit tests (267), type-check, Android export, browser checks (save → restart → restore, reset, corrupted storage, 20-screen sweeps); phone test pending | None recorded |
 
 ## Bugs found and fixed
 
@@ -30,6 +31,7 @@ Honest record of which code was written by the AI assistant (Claude) and how it 
 | 7 | Text-size slider moved under the finger while dragging (the preview above it changed height) | Browser walkthrough (AI) | Slider placed first with a fixed-size label, like Telegram |
 | 7 | At 130 % text, the phone-number and name fields could not shrink in their rows in the browser preview, pushing the screen sideways | Browser sweep (AI) | `minWidth: 0` on those inputs (harmless on Android) |
 | 7 | README still said the app opens the component gallery (outdated since Phase 3) | Review (AI) | Sentence replaced |
+| 8A | Normal-size text below 4.5:1: grey secondary text, times in bubbles, header subtitles, accent-coloured text, white text on light accent buttons and badges, light date pills | Contrast measurement (AI) | Text-only colours adjusted by the smallest step that passes; tests check every theme × accent |
 
 The student's own changes, when made, go in the "Student edits" column and in
 [01-message-bubble/changes.md](01-message-bubble/changes.md).

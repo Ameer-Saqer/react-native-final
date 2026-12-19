@@ -42,7 +42,7 @@ export default function ChannelFeedScreen({ navigation, route }: Props) {
       style={[styles.muteBar, { backgroundColor: colors.surface, borderTopColor: colors.separator, paddingBottom: 14 + insets.bottom }]}
       accessibilityRole="button"
     >
-      <Text style={{ color: colors.accent, fontSize: font('body'), fontWeight: weights.medium }}>{chat.notificationsOn ? 'Mute' : 'Unmute'}</Text>
+      <Text style={{ color: colors.accentText, fontSize: font('body'), fontWeight: weights.medium }}>{chat.notificationsOn ? 'Mute' : 'Unmute'}</Text>
     </Pressable>
   );
 

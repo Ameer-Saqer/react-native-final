@@ -19,7 +19,7 @@ export default function PrimaryButton({ title, onPress, disabled = false }: Prim
   const { colors } = theme;
 
   return (
-    <View style={[s.shape, { backgroundColor: disabled ? colors.mutedBadge : colors.accent }]}>
+    <View style={[s.shape, { backgroundColor: disabled ? colors.mutedBadge : colors.accentStrong }]}>
       <Pressable
         onPress={onPress}
         disabled={disabled}

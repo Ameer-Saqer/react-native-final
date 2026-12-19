@@ -177,6 +177,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, appearance: next };
     }
 
+    case 'HYDRATE':
+    case 'RESET_DEMO':
+      return action.state;
+
     default:
       return state;
   }

@@ -36,6 +36,7 @@ import { ACCENT_LABELS, ACCENT_NAMES, buildPalette } from '../src/theme/palettes
 import { contrastRatio } from '../src/theme/contrast';
 import { TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '../src/theme/typography';
 import { selectCurrentUser } from '../src/store/selectors';
+import { restoreState, serializeState, STORAGE_KEY } from '../src/store/persistence';
 import { resolvePrivateChat } from '../src/navigation/resolvePrivateChat';
 
 let passed = 0;
@@ -577,8 +578,112 @@ const fresh = (): AppState => deepFreeze(createInitialState());
       ];
       const weak = pairs.filter(([, a, b]) => contrastRatio(a, b) < 3).map(([label]) => label);
       check(weak.length === 0, `contrast: ${mode} ${name} ≥ 3:1${weak.length ? ' (failing: ' + weak.join(', ') + ')' : ''}`);
+      // Phase 8A: normal-size text needs 4.5:1 (WCAG AA).
+      const textPairs: [string, string, string][] = [
+        ['text on page', p.text, p.groupedBackground],
+        ['secondary text on page/cards/inputs', p.textSecondary, p.groupedBackground],
+        ['secondary text on input', p.textSecondary, p.inputBackground],
+        ['accent text (links, titles) on page', p.accentText, p.groupedBackground],
+        ['accent text on cards', p.accentText, p.surface],
+        ['link on cards', p.link, p.surface],
+        ['danger text', p.danger, p.groupedBackground],
+        ['header title', p.headerText, p.header],
+        ['header subtitle', p.headerSubtext, p.header],
+        ['white text on buttons and badges', p.textOnAccent, p.accentStrong],
+        ['muted badge number', p.textOnAccent, p.mutedBadge],
+        ['time in incoming bubble', p.bubbleInMeta, p.bubbleIn],
+        ['time in outgoing bubble', p.bubbleOutMeta, p.bubbleOut],
+        ['text in bubbles', p.bubbleInText, p.bubbleIn],
+      ];
+      if (mode === 'light') textPairs.push(['date pill text', p.serviceText, p.serviceBubble]);
+      const weakText = textPairs.filter(([, a, b]) => contrastRatio(a, b) < 4.5).map(([label]) => label);
+      check(weakText.length === 0, `text contrast: ${mode} ${name} ≥ 4.5:1${weakText.length ? ' (failing: ' + weakText.join(', ') + ')' : ''}`);
     }
   }
+}
+
+// ---------- Phase 8A: persistence and Reset Demo Data ----------
+{
+  const s = fresh();
+  const fresh0 = createInitialState();
+  const roundTrip = (st: AppState) => restoreState(serializeState(st), createInitialState());
+
+  // First launch
+  const first = restoreState(null, fresh0);
+  check(first.status === 'empty' && first.state === fresh0 && !first.state.auth.isSignedIn, 'first launch: no save → sample data, signed out (Welcome)');
+  check(restoreState('', fresh0).status === 'empty', 'first launch: empty string counts as no save');
+
+  // Build a "used" state: signed in, a message, a group, a channel, reactions, mute, appearance
+  let used = appReducer(s, { type: 'SIGN_IN', phoneNumber: '+972 599 765 432' });
+  const t0 = Date.now() + 60_000;
+  used = appReducer(used, { type: 'SEND_MESSAGE', chatId: 'c_maya', messageId: 'm_p8_1', text: 'Saved message', createdAt: t0 });
+  used = appReducer(used, { type: 'CREATE_GROUP', chatId: 'c_p8_group', title: 'Saved Group', memberIds: ['u_maya', 'u_karim'], createdAt: t0, serviceMessageId: 'm_p8_g' });
+  used = appReducer(used, { type: 'CREATE_CHANNEL', chatId: 'c_p8_channel', title: 'Saved Channel', description: 'Line 1\nLine 2', link: 't.me/savedchannel', createdAt: t0, serviceMessageId: 'm_p8_c' });
+  const post = used.messages['c_news'].find(m => (m.reactions ?? []).length > 0)!;
+  used = appReducer(used, { type: 'TOGGLE_REACTION', chatId: 'c_news', messageId: post.id, emoji: '🔥' });
+  used = appReducer(used, { type: 'TOGGLE_CHANNEL_NOTIFICATIONS', chatId: 'c_news' });
+  used = appReducer(used, { type: 'TOGGLE_MUTE', chatId: 'c_karim' });
+  used = appReducer(used, { type: 'MARK_READ', chatId: 'c_yousef' });
+  used = appReducer(used, { type: 'SET_APPEARANCE', patch: { theme: 'dark', accent: 'pink', textScale: 1.25 } });
+
+  const raw = serializeState(used);
+  check(typeof raw === 'string' && JSON.parse(raw).version === 1, 'save: state is serialised as versioned JSON');
+  check(!/12345/.test(raw), 'save: the demo verification code is never stored');
+  check(!('users' in JSON.parse(raw)) && !('sharedItems' in JSON.parse(raw)), 'save: contacts and shared files are not copied (they come from sample data)');
+  check(STORAGE_KEY.startsWith('telegram-rn-final:'), 'save: uses one project-specific storage key');
+
+  const back = roundTrip(used);
+  const r = back.state;
+  check(back.status === 'restored', 'restore: status "restored"');
+  check(r.auth.isSignedIn && selectCurrentUser(r).phone === '+972 599 765 432', 'restore: signed in with the same fictional phone number');
+  check(r.appearance.theme === 'dark' && r.appearance.accent === 'pink' && r.appearance.textScale === 1.25, 'restore: theme, accent and text size');
+  check(r.messages['c_maya'].some(m => m.id === 'm_p8_1' && m.text === 'Saved message'), 'restore: sent messages');
+  const g = r.chats['c_p8_group'];
+  check(g?.type === 'group' && g.title === 'Saved Group' && g.memberIds.length === 3 && g.adminIds[0] === s.currentUserId, 'restore: created group with members and admin');
+  const c = r.chats['c_p8_channel'];
+  check(c?.type === 'channel' && c.description === 'Line 1\nLine 2' && c.ownerId === s.currentUserId && c.link === 't.me/savedchannel', 'restore: created channel with description and link');
+  const rp = r.messages['c_news'].find(m => m.id === post.id)!;
+  check(rp.reactions?.find(x => x.mine)?.emoji === '🔥', 'restore: my reaction');
+  check(r.chats['c_news'].type === 'channel' && !r.chats['c_news'].notificationsOn && r.chats['c_news'].muted, 'restore: channel notifications (and the matching 🔇)');
+  check(r.chats['c_karim'].muted && r.chats['c_yousef'].unreadCount === 0, 'restore: mute and read state');
+  check(selectChatList(r)[selectChatList(r).findIndex(x => !x.pinned)].id === selectChatList(used)[selectChatList(used).findIndex(x => !x.pinned)].id, 'restore: Chat List order is the same');
+  check(JSON.stringify(roundTrip(r).state.chats) === JSON.stringify(r.chats), 'restore: saving again gives the same chats (stable)');
+
+  // Invalid, outdated or damaged storage
+  for (const bad of ['{', 'null', '42', '"text"', '[]', '{"version":1}', '{"version":1,"chats":[],"messages":{}}']) {
+    const res = restoreState(bad, fresh0);
+    check(res.state === fresh0 && res.status === 'corrupted', `corrupted: ${bad} → sample data`);
+  }
+  const old = JSON.parse(raw); old.version = 0;
+  check(restoreState(JSON.stringify(old), fresh0).status === 'outdated' && restoreState(JSON.stringify(old), fresh0).state === fresh0, 'outdated: other version → sample data');
+
+  // Partly damaged save: broken items are dropped, the rest is kept
+  const damaged = JSON.parse(raw);
+  damaged.chats['c_broken'] = { id: 'c_broken', type: 'group', title: '', memberIds: [], adminIds: [], pinned: false, muted: false, unreadCount: 0, createdAt: 1 };
+  damaged.chats['c_wrongid'] = { ...damaged.chats['c_maya'], id: 'c_other' };
+  damaged.chats['c_ghost'] = { id: 'c_ghost', type: 'private', userId: 'u_nobody', pinned: false, muted: false, unreadCount: 0 };
+  damaged.messages['c_maya'].push({ id: 'm_bad', chatId: 'c_maya', senderId: 'u_maya', createdAt: 'yesterday', kind: 'text', text: 'x' });
+  damaged.messages['c_maya'].push({ id: 'm_bad2', chatId: 'c_maya', senderId: 'u_maya', createdAt: 5, kind: 'image', imageKey: 'photo99' });
+  damaged.messages['c_news'][0].reactions = [{ emoji: '👍', count: -3, mine: false }];
+  damaged.appearance = { theme: 'neon', accent: 'gold', textScale: 9 };
+  damaged.isSignedIn = 'yes';
+  damaged.phone = 12345;
+  const fixed = restoreState(JSON.stringify(damaged), createInitialState());
+  check(fixed.status === 'restored', 'damaged: still restores what is valid');
+  check(!fixed.state.chats['c_broken'] && !fixed.state.chats['c_wrongid'] && !fixed.state.chats['c_ghost'], 'damaged: invalid chats are dropped');
+  check(!fixed.state.messages['c_maya'].some(m => m.id === 'm_bad' || m.id === 'm_bad2') && fixed.state.messages['c_maya'].some(m => m.id === 'm_p8_1'), 'damaged: invalid messages dropped, valid ones kept');
+  check(!fixed.state.messages['c_news'].some(m => m.id === damaged.messages['c_news'][0].id), 'damaged: a post with impossible reaction counts is dropped');
+  check(fixed.state.appearance.theme === 'light' && fixed.state.appearance.accent === 'blue' && fixed.state.appearance.textScale === 1.3, 'damaged: bad appearance values fall back (size clamped to 130%)');
+  check(fixed.state.auth.isSignedIn === false && selectCurrentUser(fixed.state).phone === selectCurrentUser(fresh0).phone, 'damaged: bad sign-in data means signed out');
+  check(Object.keys(fixed.state.chats).every(id => Array.isArray(fixed.state.messages[id])), 'damaged: every chat still has a message list');
+
+  // Reset Demo Data
+  const reset = appReducer(used, { type: 'RESET_DEMO', state: createInitialState() });
+  check(!reset.auth.isSignedIn, 'reset: signed out (Welcome screen)');
+  check(!reset.chats['c_p8_group'] && !reset.chats['c_p8_channel'] && !reset.messages['c_maya'].some(m => m.id === 'm_p8_1'), 'reset: created chats and sent messages are gone');
+  check(reset.appearance.theme === 'light' && reset.appearance.accent === 'blue' && reset.appearance.textScale === 1, 'reset: appearance back to Light, Blue, 100%');
+  check(Object.keys(reset.chats).length === Object.keys(fresh0.chats).length && reset.chats['c_news'].type === 'channel' && reset.chats['c_news'].notificationsOn, 'reset: original sample chats and settings are back');
+  check(appReducer(s, { type: 'HYDRATE', state: r }) === r, 'hydrate: the restored state replaces the start state');
 }
 
 console.log(`\n${passed} checks passed`);

@@ -1,4 +1,4 @@
-import type { AppAction, Appearance, ID } from '../types/models';
+import type { AppState, AppAction, Appearance, ID } from '../types/models';
 import { createId, makeChannelLink } from '../utils/ids';
 
 // Action creators: the only place that creates new IDs and timestamps.
@@ -56,3 +56,6 @@ export const toggleReaction = (chatId: ID, messageId: ID, emoji: string): AppAct
 });
 
 export const setAppearance = (patch: Partial<Appearance>): AppAction => ({ type: 'SET_APPEARANCE', patch });
+
+/** Fresh sample data, signed out, default appearance (Settings → Reset Demo Data). */
+export const resetDemo = (state: AppState): AppAction => ({ type: 'RESET_DEMO', state });

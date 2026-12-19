@@ -16,7 +16,7 @@ export default function SectionHeader({ title, variant = 'accent' }: SectionHead
         style={{
           fontSize: font('secondary'),
           fontWeight: weights.medium,
-          color: variant === 'accent' ? colors.accent : colors.textSecondary,
+          color: variant === 'accent' ? colors.accentText : colors.textSecondary,
         }}
         accessibilityRole="header"
       >

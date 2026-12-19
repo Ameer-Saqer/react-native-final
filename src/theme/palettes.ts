@@ -1,4 +1,5 @@
 import type { AccentName, ThemeMode } from '../types/models';
+import { ensureBackgroundContrast, ensureTextContrast } from './contrast';
 
 // Colour values modelled on Telegram for Android (default "Day" and "Night" themes).
 // Components never use these directly: they read `theme.colors` from useAppTheme().
@@ -26,7 +27,9 @@ export interface ColorPalette {
   shadow: string; // colour of raised elements' shadows (floating button)
   rippleOnAccent: string; // touch ripple drawn on top of accent-coloured buttons
   // Accent-driven
-  accent: string; // buttons, FAB, switches, selected items
+  accent: string; // FAB, switches, selection rings, icons (controls: at least 3:1)
+  accentText: string; // accent-coloured text: links, section titles, "online" (at least 4.5:1)
+  accentStrong: string; // filled buttons and badges that carry white text (at least 4.5:1)
   unreadBadge: string;
   mutedBadge: string;
   online: string;
@@ -112,7 +115,42 @@ export const ACCENT_LABELS = Object.fromEntries(ACCENT_NAMES.map(n => [n, accent
 
 const AVATAR_COLORS = ['#E17076', '#FAA774', '#A695E7', '#7BC862', '#6EC9CB', '#65AADD', '#EE7AAE'] as const;
 
+// Contrast targets (WCAG): normal text 4.5:1, icons and controls 3:1.
+const TEXT_MIN = 4.5;
+
 export function buildPalette(mode: ThemeMode, accentName: AccentName): ColorPalette {
+  return withReadableText(basePalette(mode, accentName), mode);
+}
+
+/**
+ * Phase 8A contrast pass. Starts from the Telegram-like colours and adjusts only text colours
+ * (and backgrounds that carry text) that fall below 4.5:1, by the smallest step that fixes them.
+ * Colours that already pass are not changed.
+ */
+function withReadableText(p: Omit<ColorPalette, 'accentText' | 'accentStrong'>, mode: ThemeMode): ColorPalette {
+  const away = mode === 'dark' ? '#FFFFFF' : '#000000'; // direction that increases contrast for text
+  const pageBgs = [p.background, p.surface, p.groupedBackground];
+  const header = ensureBackgroundContrast(p.header, p.headerText, TEXT_MIN, '#000000');
+  const accentText = ensureTextContrast(p.accent, pageBgs, TEXT_MIN, away);
+  const accentStrong = ensureBackgroundContrast(p.accent, p.textOnAccent, TEXT_MIN, '#000000');
+  return {
+    ...p,
+    header,
+    headerSubtext: ensureTextContrast(p.headerSubtext, [header], TEXT_MIN, '#FFFFFF'),
+    textSecondary: ensureTextContrast(p.textSecondary, [...pageBgs, p.inputBackground], TEXT_MIN, away),
+    link: accentText,
+    danger: ensureTextContrast(p.danger, pageBgs, TEXT_MIN, away),
+    accentText,
+    accentStrong,
+    unreadBadge: accentStrong,
+    mutedBadge: ensureBackgroundContrast(p.mutedBadge, p.textOnAccent, TEXT_MIN, '#000000'),
+    bubbleInMeta: ensureTextContrast(p.bubbleInMeta, [p.bubbleIn], TEXT_MIN, away),
+    bubbleOutMeta: ensureTextContrast(p.bubbleOutMeta, [p.bubbleOut], TEXT_MIN, away),
+    serviceBubble: mode === 'dark' ? p.serviceBubble : ensureBackgroundContrast('#7B95AA', p.serviceText, TEXT_MIN, '#000000'),
+  };
+}
+
+function basePalette(mode: ThemeMode, accentName: AccentName): Omit<ColorPalette, 'accentText' | 'accentStrong'> {
   const a = accents[accentName];
 
   if (mode === 'dark') {

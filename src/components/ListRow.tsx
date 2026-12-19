@@ -36,7 +36,7 @@ export default function ListRow({
   const theme = useAppTheme();
   const { colors } = theme;
   const s = useMemo(() => makeStyles(theme), [theme]);
-  const titleTint = titleColor === 'accent' ? colors.accent : titleColor === 'danger' ? colors.danger : colors.text;
+  const titleTint = titleColor === 'accent' ? colors.accentText : titleColor === 'danger' ? colors.danger : colors.text;
 
   return (
     <Pressable
@@ -58,7 +58,7 @@ export default function ListRow({
             {title}
           </Text>
           {subtitle ? (
-            <Text style={[s.subtitle, subtitleColor === 'accent' && { color: colors.accent }]} numberOfLines={2}>
+            <Text style={[s.subtitle, subtitleColor === 'accent' && { color: colors.accentText }]} numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}

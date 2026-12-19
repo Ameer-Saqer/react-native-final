@@ -170,4 +170,8 @@ export type AppAction =
     }
   | { type: 'TOGGLE_CHANNEL_NOTIFICATIONS'; chatId: ID }
   | { type: 'TOGGLE_REACTION'; chatId: ID; messageId: ID; emoji: string }
-  | { type: 'SET_APPEARANCE'; patch: Partial<Appearance> };
+  | { type: 'SET_APPEARANCE'; patch: Partial<Appearance> }
+  // Phase 8A: replace the whole state with one restored from storage, or with fresh sample data.
+  // The new state is built outside the reducer (it reads storage / the clock), keeping the reducer pure.
+  | { type: 'HYDRATE'; state: AppState }
+  | { type: 'RESET_DEMO'; state: AppState };

@@ -42,3 +42,11 @@ yarn-error.*
 
 # compiled tests (npm test)
 .test-build/
+
+# Phase 8A: keep secrets, logs and build outputs out of the repository
+.env
+.env.*
+*.log
+*.apk
+*.aab
+dist-web/

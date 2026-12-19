@@ -109,7 +109,7 @@ export default function MessageBubble({
               <Pressable
                 key={r.emoji}
                 onPress={() => onReactionPress?.(r.emoji)}
-                style={[s.reaction, { backgroundColor: r.mine ? colors.accent : colors.inputBackground }]}
+                style={[s.reaction, { backgroundColor: r.mine ? colors.accentStrong : colors.inputBackground }]}
                 accessibilityRole="button"
                 accessibilityLabel={`${r.emoji} ${r.count}`}
               >

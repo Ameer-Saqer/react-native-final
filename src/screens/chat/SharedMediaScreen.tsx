@@ -69,7 +69,7 @@ export default function SharedMediaScreen({ navigation, route }: Props) {
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
             >
-              <Text style={[s.tabText, { color: active ? colors.accent : colors.textSecondary }]}>{t.label}</Text>
+              <Text style={[s.tabText, { color: active ? colors.accentText : colors.textSecondary }]}>{t.label}</Text>
               <View style={[s.tabLine, active && { backgroundColor: colors.accent }]} />
             </Pressable>
           );

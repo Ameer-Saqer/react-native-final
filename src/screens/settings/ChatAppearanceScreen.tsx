@@ -138,8 +138,8 @@ function makeStyles({ colors, font, weights, spacing }: AppTheme) {
     firstCard: { marginTop: 0 },
     sizeTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing(4), paddingTop: spacing(3.5), paddingBottom: spacing(1) },
     // Fixed sizes on purpose (see above); everything else on the screen follows the text size.
-    sizeTitle: { color: colors.accent, fontSize: 15, fontWeight: weights.medium },
-    value: { color: colors.accent, fontSize: 15, fontWeight: weights.medium },
+    sizeTitle: { color: colors.accentText, fontSize: 15, fontWeight: weights.medium },
+    value: { color: colors.accentText, fontSize: 15, fontWeight: weights.medium },
     hint: { color: colors.textSecondary, fontSize: font('small'), paddingHorizontal: spacing(4), marginTop: spacing(1) },
     themeRow: { flexDirection: 'row', gap: spacing(3), paddingHorizontal: spacing(4), paddingTop: spacing(1) },
     themeCard: { flex: 1, borderWidth: 2, borderRadius: 12, overflow: 'hidden' },

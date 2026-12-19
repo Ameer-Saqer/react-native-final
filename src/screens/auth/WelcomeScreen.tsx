@@ -33,6 +33,7 @@ export default function WelcomeScreen({ navigation }: Props) {
         <Text style={s.intro}>
           A fast and simple way to chat.{'\n'}Private chats, groups and channels in one place.
         </Text>
+        <Text style={s.disclaimer}>Unofficial educational prototype · not affiliated with Telegram</Text>
       </View>
     </AuthLayout>
   );
@@ -85,5 +86,6 @@ function makeStyles({ colors, font, weights, spacing }: AppTheme) {
       color: colors.textSecondary,
       textAlign: 'center',
     },
+    disclaimer: { marginTop: spacing(6), fontSize: font('small'), color: colors.textSecondary, textAlign: 'center' },
   });
 }
