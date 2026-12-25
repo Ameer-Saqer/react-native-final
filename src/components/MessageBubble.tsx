@@ -9,15 +9,15 @@ import { hashString } from '../utils/names';
 
 export interface MessageBubbleProps {
   isOutgoing: boolean;
-  time: string; // already formatted, e.g. "14:05"
-  text?: string; // message text, or the caption of an image
+  time: string;
+  text?: string;
   imageKey?: ImageKey;
-  status?: MessageStatus; // outgoing only: 'sent' = one tick, 'read' = two ticks
-  senderName?: string; // groups: shown above the text of incoming messages
-  senderSeed?: string; // gives each sender a stable name colour
-  views?: number; // channel posts
-  reactions?: Reaction[]; // channel posts
-  isLastInGroup?: boolean; // draws the "tail" corner on the last bubble of a run
+  status?: MessageStatus;
+  senderName?: string;
+  senderSeed?: string;
+  views?: number;
+  reactions?: Reaction[];
+  isLastInGroup?: boolean;
   onImagePress?: () => void;
   onReactionPress?: (emoji: string) => void;
   onLongPress?: () => void;

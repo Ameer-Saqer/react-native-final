@@ -6,12 +6,6 @@ import { createInitialState } from './initialState';
 import { restoreState, serializeState } from './persistence';
 import { loadSavedState, saveState } from './storage';
 
-// One store for the whole app: Context + useReducer.
-// State and dispatch live in separate contexts, so components that only dispatch
-// (e.g. a Send button) do not re-render when the state changes.
-//
-// Phase 8A: the store is still the single source of truth. Storage is only a copy of it:
-// read once at start-up (HYDRATE) and written after changes.
 
 const StateContext = createContext<AppState | null>(null);
 const DispatchContext = createContext<Dispatch<AppAction> | null>(null);
